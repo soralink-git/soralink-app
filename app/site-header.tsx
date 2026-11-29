@@ -3,6 +3,7 @@ import { Globe, Users, UserRound } from 'lucide-react';
 import BrandLink from './brand-link';
 import { accountPath } from './lib/journey-links';
 import ThemeToggle from './theme-toggle';
+import { local, studioNavigation } from './lib/studio-content';
 
 export default function SiteHeader({
   ar,
@@ -32,18 +33,13 @@ export default function SiteHeader({
   logout: () => Promise<void>;
 }) {
   return (
-    <header className="site-header">
+    <header className={view === 'home' ? 'site-header studio-header' : 'site-header'}>
       <BrandLink ar={ar} />
       {view === 'home' && (
         <nav aria-label={t('Navigation principale', 'التنقل الرئيسي')}>
-          {[
-            ['fonctionnalites', 'Comment ça marche', 'كيفاش كيخدم'],
-            ['exemples', 'Exemples', 'أمثلة'],
-            ['tarifs', 'Offres', 'العروض'],
-            ['faq', 'FAQ', 'أسئلة'],
-          ].map(([anchor, f, a]) => (
-            <a href={'/?lang=' + (ar ? 'ar' : 'fr') + '#' + anchor} key={anchor}>
-              {t(f, a)}
+          {studioNavigation.map(({ id, label }) => (
+            <a href={'#' + id} key={id}>
+              {local(label, ar)}
             </a>
           ))}
         </nav>

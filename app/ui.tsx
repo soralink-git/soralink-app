@@ -16,6 +16,7 @@ import SiteFooter from './site-footer';
 import useCardAutosave from './use-card-autosave';
 
 import LandingPage from './landing-page';
+import { local, studioCopy, studioWhatsApp } from './lib/studio-content';
 import ManualAppointmentModal from './manual-appointment-modal';
 import { normalizeCatalogue } from './lib/catalogue';
 import { appearance } from './lib/personalization';
@@ -629,7 +630,7 @@ export default function App({
     [ar, view, id, publicName],
   );
   return (
-    <div className="site" dir={ar ? 'rtl' : 'ltr'}>
+    <div className={view === 'home' ? 'site studio-site' : 'site'} dir={ar ? 'rtl' : 'ltr'}>
       <SiteHeader
         ar={ar}
         view={view}
@@ -814,11 +815,11 @@ export default function App({
           }}
         />
       )}
-      {view === 'home' && <SiteFooter ar={ar} />}
+      {view === 'home' && <SiteFooter ar={ar} studio />}
       {view === 'home' && (
         <a
           className="commercial-whatsapp"
-          href="https://wa.me/212661446664"
+          href={studioWhatsApp(ar, local(studioCopy.project, ar))}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t('Contacter SoraLink sur WhatsApp', 'تواصل مع SoraLink فـ WhatsApp')}
