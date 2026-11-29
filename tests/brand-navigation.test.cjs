@@ -34,7 +34,7 @@ for (const ar of [false, true]) {
       html,
       ar ? /href="\/auth\?mode=signup&amp;lang=ar"/ : /href="\/auth\?mode=signup"/,
     );
-    for (const anchor of ['fonctionnalites', 'exemples', 'tarifs', 'faq'])
+    for (const anchor of ['fonctionnalites', 'cartes-digitales', 'realisations', 'contact'])
       assert(html.includes('#' + anchor));
   });
   test(`marketing and authentication share the same home link and symbol (${ar ? 'ar' : 'fr'})`, () => {

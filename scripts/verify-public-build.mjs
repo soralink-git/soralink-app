@@ -173,13 +173,18 @@ try {
   }
   // Test the emitted HTML and metadata routes through the packaged Worker, not just TS objects.
   for (const [query, canonical, title] of [
-    ['?lang=fr&offer=pack', 'https://soralink.link/', 'Carte de visite digitale NFC au Maroc'],
-    ['?lang=ar', 'https://soralink.link/?lang=ar', 'كارط ڤيزيت رقمية NFC فالمغرب'],
+    [
+      '?lang=fr&offer=pack',
+      'https://soralink.link/',
+      'Carte digitale NFC, impression et personnalisation',
+    ],
+    ['?lang=ar', 'https://soralink.link/?lang=ar', 'كارطات رقمية NFC، الطباعة والتخصيص'],
   ]) {
     const result = await mf.dispatchFetch('https://soralink.link/' + query);
     assert.equal(result.status, 200);
     const markup = await result.text();
     assert(markup.includes(title));
+    assert(markup.includes('https://soralink.link/landing/studio/social.jpg'));
     const links = markup.match(/<link\b[^>]*>/g) || [];
     assert(
       links.some(

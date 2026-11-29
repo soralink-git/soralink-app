@@ -63,6 +63,7 @@ await writeFile(
       '/demo-profile-cover.svg',
       '/soralink-pack-hero.webp',
       '/licenses/*',
+      '/landing/*',
     ],
   }),
 );

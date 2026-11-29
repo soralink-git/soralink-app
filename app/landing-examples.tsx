@@ -2,7 +2,7 @@
 /* Local WebP assets are pre-optimized; native images preserve triptych geometry. */
 /* eslint-disable @next/next/no-img-element */
 import { useState } from 'react';
-import { UserRound, MapPin, Phone, CalendarDays, ArrowUpRight } from 'lucide-react';
+import { UserRound, MapPin, Phone, CalendarDays } from 'lucide-react';
 import { WhatsAppIcon } from './card-helpers';
 
 export default function LandingExamples({ ar }: { ar: boolean }) {
@@ -138,7 +138,6 @@ export default function LandingExamples({ ar }: { ar: boolean }) {
         </p>
         <a className="secondary" href={demo}>
           {t('Explorer la démo', 'شوف المثال التجريبي')}
-          <ArrowUpRight size={18} />
         </a>
       </div>
     </section>

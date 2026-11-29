@@ -1,8 +1,17 @@
 'use client';
 import Pwa from './pwa';
 import { WhatsAppIcon } from './card-helpers';
+import { STUDIO_WHATSAPP, studioWhatsApp } from './lib/studio-content';
 
-export default function SiteFooter({ ar, className = '' }: { ar: boolean; className?: string }) {
+export default function SiteFooter({
+  ar,
+  className = '',
+  studio = false,
+}: {
+  ar: boolean;
+  className?: string;
+  studio?: boolean;
+}) {
   const t = (fr: string, da: string) => (ar ? da : fr);
   return (
     <footer className={['site-footer', className].filter(Boolean).join(' ')}>
@@ -10,11 +19,19 @@ export default function SiteFooter({ ar, className = '' }: { ar: boolean; classN
         <a className="brand" dir="ltr" href={'/?lang=' + (ar ? 'ar' : 'fr')}>
           Sora<span>Link</span>
         </a>
-        <p>{t('Votre activité, à portée de main.', 'النشاط ديالك، قريب ليك.')}</p>
+        <p>
+          {studio
+            ? t('Studio créatif, digital et impression.', 'ستوديو إبداعي، ديجيتال وطباعة.')
+            : t('Votre activité, à portée de main.', 'النشاط ديالك، قريب ليك.')}
+        </p>
         <span>{t('Oujda · Maroc', 'وجدة · المغرب')}</span>
       </div>
       <div className="footer-contact">
-        <strong>{t('Parlons de votre carte', 'نهضرو على الكارط ديالك')}</strong>
+        <strong>
+          {studio
+            ? t('Parlons de votre projet', 'نهضرو على المشروع ديالك')
+            : t('Parlons de votre carte', 'نهضرو على الكارط ديالك')}
+        </strong>
         <a
           dir="ltr"
           href="mailto:contact@soralink.link"
@@ -23,10 +40,10 @@ export default function SiteFooter({ ar, className = '' }: { ar: boolean; classN
         >
           contact@soralink.link
         </a>
-        <a dir="ltr" href="tel:+212661446664">
+        <a dir="ltr" href={'tel:+' + STUDIO_WHATSAPP}>
           +212 661 446 664
         </a>
-        <a href="https://wa.me/212661446664" target="_blank" rel="noopener noreferrer">
+        <a href={studioWhatsApp(ar)} target="_blank" rel="noopener noreferrer">
           <WhatsAppIcon />
           WhatsApp
         </a>
