@@ -2893,6 +2893,15 @@ header nav {
 .legal-page a {
   text-decoration: underline;
 }
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.legal-page .not-found-actions a {
+  text-decoration: none;
+}
 .legal-page [lang='ar'] {
   font-family: 'Cairo', sans-serif;
   font-size: 18px;
