@@ -89,7 +89,7 @@ function wantsHtml(request: Request) {
   return !accept || /\btext\/html\b/.test(accept) || accept.includes('*/*');
 }
 
-export default {
+const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
     // One canonical host: www is served by Pages but must not duplicate the site.
@@ -167,3 +167,5 @@ export default {
     return secured;
   },
 };
+
+export default worker;
