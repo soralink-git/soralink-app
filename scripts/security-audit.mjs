@@ -6,12 +6,21 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// On Windows pnpm is a .cmd shim, which spawnSync can only run through a shell.
+// Arguments are static literals here, so the joined command line is not injectable.
+function runPnpm(args, options) {
+  if (process.platform === 'win32') {
+    return spawnSync(['pnpm', ...args].join(' '), { ...options, shell: true });
+  }
+  return spawnSync('pnpm', args, options);
+}
 const expected = {
   '2.3.2': '09a1e05329d59f55aa76163a10a613f33f4ac1c6788441ab54da12617d7b197e',
   '4.0.7': '132b7d13316898ea1d0e5bf040db29c515252ff66aaea14a4c4579a7cbb8a8bb',
 };
 export async function verifyGlobMitigation() {
-  const listed = spawnSync('pnpm', ['list', 'picomatch', '--depth', 'Infinity', '--json'], {
+  const listed = runPnpm(['list', 'picomatch', '--depth', 'Infinity', '--json'], {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
   });
@@ -67,7 +76,7 @@ export function blockingAdvisories(report) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   await verifyGlobMitigation();
-  const result = spawnSync('pnpm', ['audit', '--json'], { encoding: 'utf8' });
+  const result = runPnpm(['audit', '--json'], { encoding: 'utf8' });
   let report;
   try {
     report = JSON.parse(result.stdout);
