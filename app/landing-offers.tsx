@@ -1,7 +1,7 @@
 'use client';
 /* Local WebP assets are pre-optimized; native images preserve triptych geometry. */
 /* eslint-disable @next/next/no-img-element */
-import { ArrowUpRight, CalendarDays } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { offers, RENEWAL_PRICE } from './lib/offers';
 import { signupPath } from './lib/journey-links';
 import { WhatsAppIcon } from './card-helpers';
@@ -54,11 +54,6 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
                   />
                 </div>
               )}
-              {i === 3 && (
-                <span className="visual-offer-icon" aria-hidden="true">
-                  <CalendarDays size={24} />
-                </span>
-              )}
             </div>
             <div className="visual-offer-body">
               <span className="visual-pack-number">
@@ -75,13 +70,15 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
                   ? t('Paiement unique · sans abonnement', 'أداء مرة وحدة · بلا اشتراك')
                   : t('Première année incluse', 'العام الأول داخل فالثمن')}
               </p>
-              {i > 0 && (
+              {i > 0 ? (
                 <p className="visual-renewal">
                   {t(
                     'Puis ' + RENEWAL_PRICE + ' DH/an',
                     'من بعد ' + RENEWAL_PRICE + ' درهم فالعام',
                   )}
                 </p>
+              ) : (
+                <p className="visual-renewal" aria-hidden="true" />
               )}
               <details>
                 <summary>{t('Voir les détails', 'شوف التفاصيل')}</summary>
@@ -128,12 +125,10 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
                 <WhatsAppIcon />
                 {t('Commander', 'نطلب الباقة')}
               </a>
-              {i > 0 && (
-                <a className="visual-configure" href={signupPath(ar, pack.id, auth)}>
-                  {t('Configurer ma carte', 'نوجد الكارط ديالي')}
-                  <ArrowUpRight size={14} />
-                </a>
-              )}
+              <a className="visual-configure" href={signupPath(ar, pack.id, auth)}>
+                {t('Configurer ma carte', 'نوجد الكارط ديالي')}
+                <ArrowUpRight size={14} />
+              </a>
             </div>
           </article>
         ))}
