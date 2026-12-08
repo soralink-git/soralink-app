@@ -58,11 +58,15 @@ export default function LandingExamples({ ar }: { ar: boolean }) {
                 loading="lazy"
                 alt={t(
                   [
-                    'Bureau professionnel',
-                    'Casque audio en boutique',
-                    'Cuisine marocaine au restaurant',
+                    'Boutons d’action et produits SoraLink',
+                    'Boutons Enregistrer, Partager et Échanger',
+                    'Haut du profil SoraLink',
                   ][i],
-                  ['مكتب مهني', 'سماعات فالمتجر', 'المطبخ المغربي فالمطعم'][i],
+                  [
+                    'أزرار الإجراءات والمنتجات ديال SoraLink',
+                    'أزرار Enregistrer وPartager وÉchanger',
+                    'أعلى البروفيل ديال SoraLink',
+                  ][i],
                 )}
                 style={{ transform: 'translateX(-' + (i * 100) / 3 + '%)' }}
               />
