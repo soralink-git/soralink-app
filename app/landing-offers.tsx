@@ -40,7 +40,7 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
                   width="1536"
                   height="1024"
                   loading="lazy"
-                  alt={t('Profil SoraLink affiché sur smartphone.', 'بروفيل SoraLink فالتلفون.')}
+                  alt={t('Carte NFC noire SoraLink', 'كارط NFC كحلة SoraLink')}
                 />
               ) : (
                 <div className="visual-triptych" dir="ltr">
