@@ -76,7 +76,7 @@ export default function useCardAutosave({
             }),
             signal: controller.signal,
           });
-          const result = (await response.json()) as any;
+          const result = ((await response.json().catch(() => null)) ?? {}) as any;
           if (!response.ok)
             throw Object.assign(
               new Error(

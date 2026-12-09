@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import LoadMore from '../load-more';
 import { appendUnique } from '../lib/pagination';
 import { offerLabel, adminSignInPath } from '../lib/journey-links';
+import { failureMessage, responseErrorMessage } from '../lib/response-error';
 import { Nfc, Users, Package, Clock, RefreshCw, Shield, Globe } from 'lucide-react';
 const statuses: any = {
   pending: 'En attente / فانتظار الأداء',
@@ -64,7 +65,13 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
         setError('');
         return;
       }
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'الخدمة ما متوفراش. عاود جرّب.' : b.error);
+      if (!r.ok)
+        throw new Error(
+          failureMessage(b, ar, {
+            fr: 'Chargement impossible. Réessayez.',
+            ar: 'الخدمة ما متوفراش. عاود جرّب.',
+          }),
+        );
       activeSearch.current = requestedSearch;
       setData((current: any) => {
         if (!options.section || !current) return { ...b, search: requestedSearch };
@@ -138,8 +145,13 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const b: any = await r.json();
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'الخدمة ما متوفراش. عاود جرّب.' : b.error);
+      if (!r.ok)
+        throw new Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Modification impossible. Réessayez.',
+            ar: 'الخدمة ما متوفراش. عاود جرّب.',
+          }),
+        );
       await load();
       setSuccess(t('Modification enregistrée.', 'تسجّل التغيير.'));
     } catch (e: any) {

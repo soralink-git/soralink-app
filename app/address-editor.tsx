@@ -73,6 +73,7 @@ export default function AddressEditor({
       'ما قدرناش نتحققو. عاود جرّب من بعد شوية.',
     ),
     'save-first': t('Enregistrez d’abord votre carte.', 'سجّل الكارط ديالك الأول.'),
+    disabled: t('Cette option est désactivée par SoraLink.', 'هاد القسم موقوف من طرف SoraLink.'),
     saved: t('Votre nouvelle adresse est enregistrée.', 'تسجّل العنوان الجديد ديالك.'),
   };
   async function reserve() {
@@ -128,7 +129,7 @@ export default function AddressEditor({
               )}
       </p>
       <p id="address-status" role="status" className="hint">
-        {messages[status] || ''}
+        {messages[status] ?? (status ? messages.service : '')}
       </p>
       <button
         type="button"

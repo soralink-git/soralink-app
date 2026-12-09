@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cataloguePrice } from './lib/catalogue';
 import { defaults, moroccoNow } from './lib/schedule';
+import { responseErrorMessage } from './lib/response-error';
 export default function PublicRequestModal({
   kind: modal,
   data,
@@ -78,11 +79,17 @@ export default function PublicRequestModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (!r.ok)
+        throw new Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Demande impossible. Réessayez.',
+            ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+          }),
+        );
       const b = (await r.json()) as {
         error?: string;
         errorAr?: string;
       };
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'ما قدرناش نكمّلو الطلب. عاود جرّب.' : b.error);
       return b;
     } finally {
       setBusy(false);
@@ -122,9 +129,14 @@ export default function PublicRequestModal({
       signal: controller.signal,
     })
       .then(async (r) => {
-        const b: any = await r.json();
         if (!r.ok)
-          throw new Error(ar ? b.errorAr || 'ما قدرناش نكمّلو الطلب. عاود جرّب.' : b.error);
+          throw new Error(
+            await responseErrorMessage(r, ar, {
+              fr: 'Disponibilités indisponibles. Réessayez.',
+              ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+            }),
+          );
+        const b: any = await r.json();
         setSlots(b.slots);
       })
       .catch((e) => {
