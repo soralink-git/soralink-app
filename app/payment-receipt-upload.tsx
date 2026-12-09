@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { responseErrorMessage } from './lib/response-error';
 type Receipt = { id: string; mime: string; bytes: number; created: string };
 export default function PaymentReceiptUpload({
   orderId,
@@ -21,7 +22,13 @@ export default function PaymentReceiptUpload({
     const response = await fetch('/api/payment-receipts?order=' + encodeURIComponent(orderId), {
       cache: 'no-store',
     });
-    if (!response.ok) throw Error(t('Justificatifs indisponibles.', 'الوثائق ما متوفراش دابا.'));
+    if (!response.ok)
+      throw Error(
+        await responseErrorMessage(response, ar, {
+          fr: 'Justificatifs indisponibles.',
+          ar: 'الوثائق ما متوفراش دابا.',
+        }),
+      );
     const data: any = await response.json();
     setFiles(data.receipts || []);
     setLoaded(true);
@@ -30,7 +37,14 @@ export default function PaymentReceiptUpload({
     let live = true;
     fetch('/api/payment-receipts?order=' + encodeURIComponent(orderId), { cache: 'no-store' })
       .then(async (r) => {
-        if (!r.ok) throw Error();
+        if (!r.ok) {
+          const message = await responseErrorMessage(r, ar, {
+            fr: 'Justificatifs indisponibles.',
+            ar: 'الوثائق ما متوفراش دابا.',
+          });
+          if (live) setError(message);
+          return;
+        }
         const b: any = await r.json();
         if (live) {
           setFiles(b.receipts || []);
@@ -89,9 +103,13 @@ export default function PaymentReceiptUpload({
                 form.set('order', orderId);
                 form.set('file', file);
                 const r = await fetch('/api/payment-receipts', { method: 'POST', body: form });
-                const b: any = await r.json();
                 if (!r.ok)
-                  throw Error(ar ? b.errorAr || 'تعذر الإرسال.' : b.error || 'Dépôt impossible.');
+                  throw Error(
+                    await responseErrorMessage(r, ar, {
+                      fr: 'Dépôt impossible.',
+                      ar: 'تعذر الإرسال.',
+                    }),
+                  );
                 await refresh();
               } catch (ex: any) {
                 setError(ex.message || t('Dépôt impossible.', 'تعذر الإرسال.'));

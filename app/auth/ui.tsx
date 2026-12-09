@@ -4,6 +4,7 @@ import BrandLink from '../brand-link';
 import { useState, useEffect, useId, useRef } from 'react';
 import { REMEMBERED_EMAIL_KEY } from '../lib/idle-policy';
 import { workspacePath, selectedPlan, offerLabel } from '../lib/journey-links';
+import { responseErrorMessage } from '../lib/response-error';
 import { Globe, Eye, EyeOff, CheckCircle } from 'lucide-react';
 export default function Auth({
   administrator = false,
@@ -107,8 +108,14 @@ export default function Auth({
           offer,
         }),
       });
+      if (!r.ok)
+        throw new Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Opération impossible. Réessayez.',
+            ar: 'الخدمة ما متوفراش. عاود جرّب.',
+          }),
+        );
       const b: any = await r.json();
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'الخدمة ما متوفراش. عاود جرّب.' : b.error);
       if (b.redirect) {
         if (mode === 'login') {
           try {

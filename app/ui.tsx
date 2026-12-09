@@ -12,6 +12,7 @@ import type { CropTarget } from './lib/crop-geometry';
 import { languagePath, offerLabel, selectedPlan, workspacePath } from './lib/journey-links';
 import { appendUnique, type History, type PageInfo } from './lib/pagination';
 import { profileName } from './lib/profile-identity';
+import { failureMessage, responseErrorMessage } from './lib/response-error';
 import SiteFooter from './site-footer';
 import useCardAutosave from './use-card-autosave';
 
@@ -307,7 +308,15 @@ export default function App({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'logout' }),
       });
-      if (!r.ok) throw new Error();
+      if (!r.ok) {
+        const message = await responseErrorMessage(r, ar, {
+          fr: 'Déconnexion impossible. Réessayez.',
+          ar: 'ما تخرجش الحساب. عاود حاول.',
+        });
+        await load('login', true);
+        setMsg(message);
+        return;
+      }
       setAuth(false);
       setAccountEmail('');
       setSessionChecked(true);
@@ -376,10 +385,15 @@ export default function App({
       const query = new URLSearchParams({ history: kind, cursor });
       if (activeCardId) query.set('cardId', activeCardId);
       const response = await fetch('/api/data?' + query);
+      if (!response.ok)
+        throw new Error(
+          await responseErrorMessage(response, ar, {
+            fr: 'Chargement impossible. Réessayez.',
+            ar: 'ما تحمّلاتش اللائحة. عاود جرّب.',
+          }),
+        );
       const page: any = await response.json();
       if (epoch !== historyEpoch.current) return;
-      if (!response.ok)
-        throw new Error(t('Chargement impossible. Réessayez.', 'ما تحمّلاتش اللائحة. عاود جرّب.'));
       if (kind === 'requests') {
         setInbox((items) => appendUnique(items, page.items));
         setNotifications((items) => appendUnique(items, page.notifications || []));
@@ -413,7 +427,7 @@ export default function App({
       const cardToLoad = targetCardId !== undefined ? targetCardId : activeCardId;
       const url = cardToLoad ? `/api/data?cardId=${encodeURIComponent(cardToLoad)}` : '/api/data';
       const r = await fetch(url);
-      const b: any = await r.json();
+      const b: any = r.ok ? await r.json() : await r.json().catch(() => null);
       if (epoch !== authEpoch.current) return;
       if (r.status === 401) {
         setAuth(false);
@@ -429,7 +443,12 @@ export default function App({
       } else if (!r.ok) {
         setAuthLoadError(true);
         setSessionChecked(true);
-        setMsg(ar ? b.errorAr || 'الخدمة ما متوفراش. عاود جرّب.' : b.error);
+        setMsg(
+          failureMessage(b, ar, {
+            fr: 'Service indisponible. Réessayez.',
+            ar: 'الخدمة ما متوفراش. عاود جرّب.',
+          }),
+        );
       } else {
         setAuth(true);
         setAccountEmail(typeof b.email === 'string' ? b.email : b.profile?.email || '');
@@ -528,7 +547,10 @@ export default function App({
       const res = await action({ action: 'createCard', name: name?.trim() || undefined });
       if (!res?.ok || !res.id)
         throw new Error(
-          t('Impossible de créer la carte. Réessayez.', 'ما قدرناش نصايبو الكارط. عاود جرّب.'),
+          failureMessage(res, ar, {
+            fr: 'Impossible de créer la carte. Réessayez.',
+            ar: 'ما قدرناش نصايبو الكارط. عاود جرّب.',
+          }),
         );
       setMsg(t('Nouvelle carte créée avec succès !', 'تم إنشاء البطاقة الجديدة بنجاح !'));
       await load('login', true, res.id);
@@ -548,9 +570,14 @@ export default function App({
             : body,
         ),
       });
-      const b: any = await r.json();
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'ما قدرناش نكمّلو الطلب. عاود جرّب.' : b.error);
-      return b;
+      if (!r.ok)
+        throw new Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Action impossible. Réessayez.',
+            ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+          }),
+        );
+      return (await r.json()) as any;
     } finally {
       setBusy(false);
     }
@@ -579,8 +606,14 @@ export default function App({
       const form = new FormData();
       form.append('file', await compressPhoto(f));
       const r = await fetch('/api/upload', { method: 'POST', body: form });
+      if (!r.ok)
+        throw new Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Envoi de la photo impossible. Réessayez.',
+            ar: 'ما قدرناش نرسلو الصورة. عاود جرّب.',
+          }),
+        );
       const b: any = await r.json();
-      if (!r.ok) throw new Error(ar ? b.errorAr || 'ما قدرناش نكمّلو الطلب. عاود جرّب.' : b.error);
       if (b.storage) setStorage(b.storage);
       setData((d: any) => ({
         ...d,

@@ -24,6 +24,7 @@ import {
 import { whatsappNumber } from './lib/whatsapp-notification';
 import { todayMorocco } from './lib/promotions';
 import { modalHistory } from './lib/modal-history';
+import { responseErrorMessage } from './lib/response-error';
 import PdfCatalogue from './pdf-catalogue';
 import PhotoGallery, { PhotoPreview } from './photo-gallery';
 export function CatalogDocuments({
@@ -267,8 +268,14 @@ export default function CatalogProducts({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, intentId: intentRef.current.id }),
       });
+      if (!r.ok)
+        throw Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Envoi impossible. Réessayez.',
+            ar: 'تعذر الإرسال.',
+          }),
+        );
       const b: any = await r.json();
-      if (!r.ok) throw Error(ar ? b.errorAr || 'تعذر الإرسال.' : b.error);
       if (popup) popup.location.href = b.url;
       else window.location.assign(b.url);
     } catch (e: any) {

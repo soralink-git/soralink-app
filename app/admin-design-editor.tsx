@@ -1,5 +1,6 @@
 'use client';
 import { profileName } from './lib/profile-identity';
+import { responseErrorMessage } from './lib/response-error';
 import { useEffect, useRef, useState } from 'react';
 import { capabilities } from './lib/offers';
 import CardView from './card-view';
@@ -61,13 +62,14 @@ export default function AdminDesignEditor({
           },
         }),
       });
-      const result: any = await response.json();
       if (!response.ok)
         throw Error(
-          ar
-            ? result.errorAr || 'ما تسجّلوش الإعدادات. عاود جرّب.'
-            : result.error || 'Enregistrement impossible.',
+          await responseErrorMessage(response, ar, {
+            fr: 'Enregistrement impossible. Réessayez.',
+            ar: 'ما تسجّلوش الإعدادات. عاود جرّب.',
+          }),
         );
+      const result: any = await response.json();
       setData(result.data);
       setRevision(result.revision);
       onSaved(result);
@@ -306,13 +308,14 @@ export default function AdminDesignEditor({
             form.set('file', file);
             form.set('profileId', profile.id);
             const response = await fetch('/api/upload', { method: 'POST', body: form });
-            const result: any = await response.json();
             if (!response.ok)
               throw Error(
-                ar
-                  ? result.errorAr || 'ما ترفعاتش التصويرة.'
-                  : result.error || 'Importation impossible.',
+                await responseErrorMessage(response, ar, {
+                  fr: 'Importation impossible. Réessayez.',
+                  ar: 'ما ترفعاتش التصويرة.',
+                }),
               );
+            const result: any = await response.json();
             setData((old: any) => ({ ...old, backgroundPhoto: result.url }));
             setCrop(null);
             setSaved(false);

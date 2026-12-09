@@ -5,6 +5,7 @@ import type { DashboardContext } from './dashboard-editor';
 import { MAX_PROMOTIONS, promotionStatus } from './lib/promotions';
 import { catalogRights } from './lib/catalog-menu';
 import { compressPhoto } from './lib/compress-photo';
+import { responseErrorMessage } from './lib/response-error';
 import { mediaError, VIDEO_TYPES } from './lib/content-media';
 import CatalogMediaEditor from './catalog-media-editor';
 import CatalogVideos from './catalog-videos';
@@ -39,8 +40,14 @@ export default function CatalogOffersEditor({ context }: { context: DashboardCon
       form.set('file', prepared);
       form.set('purpose', 'catalog-offer');
       const r = await fetch('/api/upload', { method: 'POST', body: form });
+      if (!r.ok)
+        throw Error(
+          await responseErrorMessage(r, ar, {
+            fr: 'Importation impossible. Réessayez.',
+            ar: 'تعذر الاستيراد. عاود جرّب.',
+          }),
+        );
       const body: any = await r.json();
-      if (!r.ok) throw Error(ar ? body.errorAr || 'تعذر الاستيراد.' : body.error);
       update(id, video ? 'recordedVideo' : 'image', body.url);
       setMsg(
         t(

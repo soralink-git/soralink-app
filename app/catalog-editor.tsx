@@ -17,6 +17,7 @@ import {
 import { fulfillmentLabels } from './lib/catalog-order';
 import { cataloguePrice, normalizeCatalogue } from './lib/catalogue';
 import { compressPhoto } from './lib/compress-photo';
+import { responseErrorMessage } from './lib/response-error';
 import { PhotoPreview } from './photo-gallery';
 export default function CatalogEditor({
   data,
@@ -130,8 +131,14 @@ export default function CatalogEditor({
     form.set('file', file);
     form.set('purpose', purpose);
     const r = await fetch('/api/upload', { method: 'POST', body: form });
+    if (!r.ok)
+      throw Error(
+        await responseErrorMessage(r, ar, {
+          fr: 'Importation impossible. Réessayez.',
+          ar: 'تعذر استيراد الملف.',
+        }),
+      );
     const b: any = await r.json();
-    if (!r.ok) throw Error(ar ? b.errorAr || 'تعذر استيراد الملف.' : b.error);
     return b.url as string;
   }
   async function run(fn: () => Promise<void>) {
