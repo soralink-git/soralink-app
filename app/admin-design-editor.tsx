@@ -1,6 +1,6 @@
 'use client';
 import { profileName } from './lib/profile-identity';
-import { responseErrorMessage } from './lib/response-error';
+import { responseErrorMessage, thrownMessage } from './lib/response-error';
 import { useEffect, useRef, useState } from 'react';
 import { capabilities } from './lib/offers';
 import CardView from './card-view';
@@ -75,7 +75,12 @@ export default function AdminDesignEditor({
       onSaved(result);
       setSaved(true);
     } catch (e: any) {
-      setError(e.message);
+      setError(
+        thrownMessage(e, ar, {
+          fr: 'Enregistrement impossible. Réessayez.',
+          ar: 'ما تسجّلوش الإعدادات. عاود جرّب.',
+        }),
+      );
     } finally {
       setBusy(false);
     }

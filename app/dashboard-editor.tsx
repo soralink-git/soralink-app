@@ -1,6 +1,7 @@
 'use client';
 import ModalDialog from './modal-dialog';
 import DashboardOrders from './dashboard-orders';
+import { thrownMessage } from './lib/response-error';
 import DashboardShare from './dashboard-share';
 
 import type { LucideIcon } from 'lucide-react';
@@ -1011,7 +1012,12 @@ export default function DashboardEditor({ context }: { context: DashboardContext
                                         await load();
                                         setMsg(t('Contact supprimé.', 'تحيد الكونطاكت.'));
                                       } catch (e: any) {
-                                        setMsg(e.message);
+                                        setMsg(
+                                          thrownMessage(e, ar, {
+                                            fr: 'Action impossible. Réessayez.',
+                                            ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+                                          }),
+                                        );
                                       }
                                     }}
                                   >
@@ -1195,7 +1201,12 @@ export default function DashboardEditor({ context }: { context: DashboardContext
                                           await action({ action: 'status', id: r.id, status: s });
                                           await load();
                                         } catch (e: any) {
-                                          setMsg(e.message);
+                                          setMsg(
+                                            thrownMessage(e, ar, {
+                                              fr: 'Action impossible. Réessayez.',
+                                              ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+                                            }),
+                                          );
                                         }
                                       }}
                                     >
@@ -1497,8 +1508,10 @@ export default function DashboardEditor({ context }: { context: DashboardContext
                   setNewCardName('');
                 } catch (error: any) {
                   setNewCardError(
-                    error.message ||
-                      t('Création impossible. Réessayez.', 'تعذّر الإنشاء. عاود جرّب.'),
+                    thrownMessage(error, ar, {
+                      fr: 'Création impossible. Réessayez.',
+                      ar: 'تعذّر الإنشاء. عاود جرّب.',
+                    }),
                   );
                 } finally {
                   setNewCardBusy(false);

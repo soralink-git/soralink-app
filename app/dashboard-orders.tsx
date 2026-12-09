@@ -1,5 +1,6 @@
 'use client';
 import { Phone } from 'lucide-react';
+import { thrownMessage } from './lib/response-error';
 import type { DashboardContext } from './dashboard-editor';
 import { offerLabel } from './lib/journey-links';
 import { offers, RENEWAL_PRICE } from './lib/offers';
@@ -90,7 +91,12 @@ export default function DashboardOrders({
                 ),
               );
             } catch (e: any) {
-              setMsg(e.message);
+              setMsg(
+                thrownMessage(e, ar, {
+                  fr: 'Action impossible. Réessayez.',
+                  ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+                }),
+              );
             }
           }}
         >
@@ -110,7 +116,12 @@ export default function DashboardOrders({
                 await load();
                 setMsg(t('Votre demande d’offre est enregistrée.', 'تسجّل طلب العرض ديالك.'));
               } catch (e: any) {
-                setMsg(e.message);
+                setMsg(
+                  thrownMessage(e, ar, {
+                    fr: 'Action impossible. Réessayez.',
+                    ar: 'ما قدرناش نكمّلو الطلب. عاود جرّب.',
+                  }),
+                );
               }
             }}
           >
