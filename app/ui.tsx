@@ -593,9 +593,6 @@ export default function App({
         ),
       );
       return true;
-    } catch (e: any) {
-      setMsg(e.message);
-      return false;
     } finally {
       setBusy(false);
       uploadLock.current = false;
