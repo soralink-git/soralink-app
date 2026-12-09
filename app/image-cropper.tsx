@@ -166,12 +166,14 @@ export default function ImageCropper({
         c.toBlob((b) => (b ? resolve(b) : reject(Error())), 'image/webp', 0.9),
       );
       await onApply(new File([blob], target + '.webp', { type: blob.type }));
-    } catch {
+    } catch (err) {
       setError(
-        t(
-          'Recadrage ou importation impossible. Réessayez.',
-          'ما قدرناش نقصّو ولا نرفعو التصويرة. عاود جرّب.',
-        ),
+        err instanceof Error && err.message
+          ? err.message
+          : t(
+              'Recadrage ou importation impossible. Réessayez.',
+              'ما قدرناش نقصّو ولا نرفعو التصويرة. عاود جرّب.',
+            ),
       );
     } finally {
       c.width = c.height = 0;
