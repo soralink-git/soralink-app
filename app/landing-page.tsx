@@ -1,11 +1,11 @@
 'use client';
 /* Local WebP assets are pre-optimized; native images preserve triptych geometry. */
-/* eslint-disable @next/next/no-img-element */
 import './landing-visual.css';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { WhatsAppIcon } from './card-helpers';
 import LandingExamples from './landing-examples';
 import LandingOffers from './landing-offers';
+import { LandingPicture } from './landing-picture';
 
 export default function LandingPage({ ar, auth }: { ar: boolean; auth: boolean }) {
   const t = (fr: string, da: string) => (ar ? da : fr);
@@ -21,7 +21,8 @@ export default function LandingPage({ ar, auth }: { ar: boolean; auth: boolean }
   return (
     <main id="main-content" tabIndex={-1} className="landing landing-visual">
       <section className="visual-hero" aria-labelledby="visual-title">
-        <img
+        <LandingPicture
+          photo="hero"
           className="visual-hero-image"
           src="/landing/hero.webp"
           width="1536"
@@ -89,7 +90,8 @@ export default function LandingPage({ ar, auth }: { ar: boolean; auth: boolean }
           ].map(([fr, da, alt, altAr], i) => (
             <figure key={fr}>
               <div className="visual-triptych" dir="ltr">
-                <img
+                <LandingPicture
+                  photo="gestures"
                   src="/landing/gestures.webp"
                   width="2172"
                   height="724"
