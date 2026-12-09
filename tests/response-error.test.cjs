@@ -28,3 +28,14 @@ test('response error reads the JSON body and survives a non-JSON body', async ()
   const html = new Response('<html>413</html>', { status: 413 });
   assert.equal(await responseErrorMessage(html, false, fallback), 'Action impossible.');
 });
+
+test('thrown errors keep application messages and hide network failures', () => {
+  const { thrownMessage } = load(path.resolve('app/lib/response-error.ts'));
+  assert.equal(thrownMessage(new Error('Limite atteinte'), false, fallback), 'Limite atteinte');
+  assert.equal(
+    thrownMessage(new TypeError('Failed to fetch'), false, fallback),
+    'Action impossible.',
+  );
+  assert.equal(thrownMessage(Error(), true, fallback), fallback.ar);
+  assert.equal(thrownMessage(undefined, false, fallback), 'Action impossible.');
+});

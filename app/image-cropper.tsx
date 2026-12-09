@@ -1,4 +1,5 @@
 'use client';
+import { thrownMessage } from './lib/response-error';
 import { useEffect, useRef, useState } from 'react';
 import { cropRect, cropSettings, type CropTarget } from './lib/crop-geometry';
 import CardView from './card-view';
@@ -168,12 +169,10 @@ export default function ImageCropper({
       await onApply(new File([blob], target + '.webp', { type: blob.type }));
     } catch (err) {
       setError(
-        err instanceof Error && err.message
-          ? err.message
-          : t(
-              'Recadrage ou importation impossible. Réessayez.',
-              'ما قدرناش نقصّو ولا نرفعو التصويرة. عاود جرّب.',
-            ),
+        thrownMessage(err, ar, {
+          fr: 'Recadrage ou importation impossible. Réessayez.',
+          ar: 'ما قدرناش نقصّو ولا نرفعو التصويرة. عاود جرّب.',
+        }),
       );
     } finally {
       c.width = c.height = 0;

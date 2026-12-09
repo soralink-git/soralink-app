@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cataloguePrice } from './lib/catalogue';
 import { defaults, moroccoNow } from './lib/schedule';
-import { responseErrorMessage } from './lib/response-error';
+import { responseErrorMessage, thrownMessage } from './lib/response-error';
 export default function PublicRequestModal({
   kind: modal,
   data,
@@ -142,7 +142,10 @@ export default function PublicRequestModal({
       .catch((e) => {
         if (e.name !== 'AbortError')
           setFormError(
-            e.message || t('Demande impossible. Réessayez.', 'ما قدرناش نسيفطو الطلب. عاود جرّب.'),
+            thrownMessage(e, ar, {
+              fr: 'Demande impossible. Réessayez.',
+              ar: 'ما قدرناش نسيفطو الطلب. عاود جرّب.',
+            }),
           );
       })
       .finally(() => {
@@ -221,8 +224,10 @@ export default function PublicRequestModal({
             );
           } catch (e: any) {
             setFormError(
-              e.message ||
-                t('Demande impossible. Réessayez.', 'ما قدرناش نسيفطو الطلب. عاود جرّب.'),
+              thrownMessage(e, ar, {
+                fr: 'Demande impossible. Réessayez.',
+                ar: 'ما قدرناش نسيفطو الطلب. عاود جرّب.',
+              }),
             );
           }
         }}

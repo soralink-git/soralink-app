@@ -1,4 +1,5 @@
 'use client';
+import { thrownMessage } from './lib/response-error';
 import { useState, useRef, useEffect } from 'react';
 import ModalDialog from './modal-dialog';
 import { X } from 'lucide-react';
@@ -57,7 +58,10 @@ export default function ManualAppointmentModal({
             await onSubmit(form);
           } catch (failure: any) {
             setError(
-              failure.message || t('Envoi impossible. Réessayez.', 'تعذّر الإرسال. عاود جرّب.'),
+              thrownMessage(failure, ar, {
+                fr: 'Envoi impossible. Réessayez.',
+                ar: 'تعذّر الإرسال. عاود جرّب.',
+              }),
             );
           }
         }}
