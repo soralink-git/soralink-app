@@ -28,8 +28,8 @@ export default function LandingPage({ ar, auth }: { ar: boolean; auth: boolean }
           height="1024"
           fetchPriority="high"
           alt={t(
-            'Un profil SoraLink de démonstration affiché sur smartphone.',
-            'بروفيل SoraLink تجريبي فالتلفون.',
+            'La carte NFC noire SoraLink et sa page digitale sur smartphone.',
+            'كارط SoraLink كحلة بتقنية NFC والصفحة الرقمية ديالها فالتلفون.',
           )}
         />
         <div className="visual-hero-copy">
@@ -71,20 +71,20 @@ export default function LandingPage({ ar, auth }: { ar: boolean; auth: boolean }
             [
               'Approchez',
               'قرّب الكارط',
-              'Le profil SoraLink affiché sur smartphone.',
-              'البروفيل ديال SoraLink فالتلفون.',
+              'Approchez la carte SoraLink du téléphone.',
+              'قرّب كارط SoraLink للتلفون.',
             ],
             [
               'Découvrez',
               'اكتشف الصفحة',
-              'Les boutons d’action et la section produits et services.',
-              'أزرار الإجراءات وقسم المنتجات والخدمات.',
+              'Votre page professionnelle s’ouvre sur le smartphone.',
+              'الصفحة المهنية ديالك كتحل فالتلفون.',
             ],
             [
               'Enregistrez',
               'سجّل التواصل',
-              'Les boutons Enregistrer, Partager et Échanger en gros plan.',
-              'أزرار Enregistrer وPartager وÉchanger.',
+              'Enregistrez le contact SoraLink au Maroc : +212 661 446 664.',
+              'سجّل معلومات SoraLink فالمغرب: +212 661 446 664.',
             ],
           ].map(([fr, da, alt, altAr], i) => (
             <figure key={fr}>
