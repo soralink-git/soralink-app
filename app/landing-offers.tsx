@@ -1,10 +1,10 @@
 'use client';
 /* Local WebP assets are pre-optimized; native images preserve triptych geometry. */
-/* eslint-disable @next/next/no-img-element */
 import { ArrowUpRight } from 'lucide-react';
 import { offers, RENEWAL_PRICE } from './lib/offers';
 import { signupPath } from './lib/journey-links';
 import { WhatsAppIcon } from './card-helpers';
+import { LandingPicture } from './landing-picture';
 
 export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean }) {
   const t = (fr: string, da: string) => (ar ? da : fr);
@@ -35,7 +35,9 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
           <article className="visual-offer" key={pack.id}>
             <div className="visual-offer-photo">
               {i === 0 ? (
-                <img
+                <LandingPicture
+                  photo="hero"
+                  sizes="(max-width: 700px) 100vw, 370px"
                   src="/landing/hero.webp"
                   width="1536"
                   height="1024"
@@ -44,7 +46,8 @@ export default function LandingOffers({ ar, auth }: { ar: boolean; auth: boolean
                 />
               ) : (
                 <div className="visual-triptych" dir="ltr">
-                  <img
+                  <LandingPicture
+                    photo="activities"
                     src="/landing/activities.webp"
                     width="2172"
                     height="724"

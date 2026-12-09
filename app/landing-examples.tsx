@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { UserRound, MapPin, Phone, CalendarDays, ArrowUpRight } from 'lucide-react';
 import { WhatsAppIcon } from './card-helpers';
+import { LandingPicture } from './landing-picture';
 
 export default function LandingExamples({ ar }: { ar: boolean }) {
   const [selected, setSelected] = useState(0);
@@ -51,7 +52,8 @@ export default function LandingExamples({ ar }: { ar: boolean }) {
               SoraLink
             </div>
             <div className="visual-triptych visual-phone-cover" dir="ltr">
-              <img
+              <LandingPicture
+                photo="activities"
                 src="/landing/activities.webp"
                 width="2172"
                 height="724"
@@ -107,7 +109,8 @@ export default function LandingExamples({ ar }: { ar: boolean }) {
                     )}
                   </strong>
                   <div className="visual-triptych" dir="ltr">
-                    <img
+                    <LandingPicture
+                      photo="activities"
                       src="/landing/activities.webp"
                       width="2172"
                       height="724"
