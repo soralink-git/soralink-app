@@ -4,7 +4,7 @@ import BrandLink from '../brand-link';
 import { useState, useEffect, useId, useRef } from 'react';
 import { REMEMBERED_EMAIL_KEY } from '../lib/idle-policy';
 import { workspacePath, selectedPlan, offerLabel } from '../lib/journey-links';
-import { responseErrorMessage } from '../lib/response-error';
+import { responseErrorMessage, thrownMessage } from '../lib/response-error';
 import { Globe, Eye, EyeOff, CheckCircle } from 'lucide-react';
 export default function Auth({
   administrator = false,
@@ -130,7 +130,12 @@ export default function Auth({
       setMessage(ar ? b.messageAr || 'تمّ الطلب.' : b.message);
       if (mode === 'password') setTimeout(() => location.assign(workspacePath(ar, offer)), 1200);
     } catch (e: any) {
-      setError(e.message);
+      setError(
+        thrownMessage(e, ar, {
+          fr: 'Demande impossible. Réessayez.',
+          ar: 'ما قدرناش نسيفطو الطلب. عاود جرّب.',
+        }),
+      );
     } finally {
       setBusy(false);
     }

@@ -10,6 +10,7 @@ import AdminDesignEditor from '../admin-design-editor';
 import CatalogRightsEditor from '../catalog-rights-editor';
 import { useEffect, useRef, useState } from 'react';
 import LoadMore from '../load-more';
+import { thrownMessage } from '../lib/response-error';
 import { appendUnique } from '../lib/pagination';
 import { offerLabel, adminSignInPath } from '../lib/journey-links';
 import { failureMessage, responseErrorMessage } from '../lib/response-error';
@@ -85,7 +86,13 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
       });
       setError('');
     } catch (e: any) {
-      if (epoch === loadEpoch.current) setError(e.message);
+      if (epoch === loadEpoch.current)
+        setError(
+          thrownMessage(e, ar, {
+            fr: 'Chargement impossible. Réessayez.',
+            ar: 'ما قدرناش نحمّلو المعلومات. عاود جرّب.',
+          }),
+        );
     } finally {
       if (epoch === loadEpoch.current) {
         setChecked(true);
@@ -155,7 +162,12 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
       await load();
       setSuccess(t('Modification enregistrée.', 'تسجّل التغيير.'));
     } catch (e: any) {
-      setError(e.message);
+      setError(
+        thrownMessage(e, ar, {
+          fr: 'Enregistrement impossible. Réessayez.',
+          ar: 'ما تسجّلوش التغيير. عاود جرّب.',
+        }),
+      );
     } finally {
       setBusy(false);
     }
@@ -173,7 +185,12 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
         throw new Error(t('Déconnexion impossible. Réessayez.', 'ما تخرجش الحساب. عاود حاول.'));
       location.assign(adminSignInPath(ar));
     } catch (e: any) {
-      setError(e.message);
+      setError(
+        thrownMessage(e, ar, {
+          fr: 'Déconnexion impossible. Réessayez.',
+          ar: 'ما تخرجش الحساب. عاود حاول.',
+        }),
+      );
     } finally {
       setBusy(false);
     }
