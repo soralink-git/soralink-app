@@ -1,7 +1,6 @@
 'use client';
 import ModalDialog from './modal-dialog';
 import DashboardOrders from './dashboard-orders';
-import DashboardReferences from './dashboard-references';
 import { thrownMessage } from './lib/response-error';
 import DashboardShare from './dashboard-share';
 
@@ -36,7 +35,6 @@ import {
   Crop,
   ExternalLink,
   FileText,
-  Layers,
   LayoutDashboard,
   LogOut,
   Nfc,
@@ -232,10 +230,9 @@ export default function DashboardEditor({ context }: { context: DashboardContext
     ['schedule', Clock, 'Mon agenda', 'الأجندة ديالي', 'clients'],
     ['share', Nfc, 'Partager ma carte', 'شارك الكارط ديالي', 'offer'],
     ['orders', FileText, 'Mon offre', 'العرض ديالي', 'offer'],
-    ['references', Layers, 'Mes références', 'المراجع ديالي', 'offer'],
-  ].filter(
-    ([key]) => key === 'orders' || key === 'references' || visibleSections.includes(key as any),
-  ) as Array<[string, LucideIcon, string, string, string]>;
+  ].filter(([key]) => key === 'orders' || visibleSections.includes(key as any)) as Array<
+    [string, LucideIcon, string, string, string]
+  >;
   const singleActionAllowed = subscription?.client_access?.modules?.single_action !== false;
   const requestedTab = normalizeClientTab(tab);
   const activeTab =
@@ -286,10 +283,6 @@ export default function DashboardEditor({ context }: { context: DashboardContext
     ],
     share: ['Partagez votre lien ou votre code QR.', 'شارك الرابط ولا رمز الكارط ديالك.'],
     orders: ['Consultez votre forfait et son renouvellement.', 'شوف العرض ديالك والتجديد ديالو.'],
-    references: [
-      'Gérez vos références, leurs catégories et leurs champs.',
-      'سيّر المراجع ديالك والفئات والحقول ديالهم.',
-    ],
   };
   return (
     <main id="main-content" tabIndex={-1} className="workspace workspace-design">
@@ -515,17 +508,6 @@ export default function DashboardEditor({ context }: { context: DashboardContext
             >
               <FileText size={19} />
               <span>{t('Mon offre', 'العرض ديالي')}</span>
-            </button>
-            <button
-              className={
-                'secondary small full workspace-offer-link' +
-                (activeTab === 'references' ? ' selected' : '')
-              }
-              aria-pressed={activeTab === 'references'}
-              onClick={() => navigate('references')}
-            >
-              <Layers size={19} />
-              <span>{t('Mes références', 'المراجع ديالي')}</span>
             </button>
             {auth && (
               <button className="sidebar-logout" onClick={logout}>
@@ -1436,7 +1418,6 @@ export default function DashboardEditor({ context }: { context: DashboardContext
                       )}
                       {activeTab === 'share' && <DashboardShare context={context} />}
                       {activeTab === 'orders' && <DashboardOrders context={context} />}
-                      {activeTab === 'references' && <DashboardReferences context={context} />}
                     </>
                   )}
                 </div>
