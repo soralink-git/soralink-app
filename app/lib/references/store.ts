@@ -1,12 +1,17 @@
 import { ApiInputError, validateInput } from '../api-validation';
 import {
   buildExport,
+  catalogFields,
+  catalogSettings,
+  catalogSuppliers,
+  catalogTemplates,
   emptySettings,
   entryNames,
   MAX_ENTRIES,
   mergeSettings,
   referenceSettingsSchema,
   type ReferenceEntry,
+  type ReferenceField,
   type ReferenceSettings,
   type StoredEntry,
 } from './model';
@@ -49,13 +54,28 @@ export async function readSettings(
     .prepare('SELECT data FROM reference_settings WHERE owner = ?')
     .bind(owner)
     .first<{ data: string }>();
-  if (!row) return emptySettings();
+  // Un compte neuf part du catalogue vérifié ; un compte existant garde ses réglages.
+  if (!row) return catalogSettings();
   try {
     const parsed = referenceSettingsSchema.safeParse(JSON.parse(row.data));
     return parsed.success ? parsed.data : emptySettings();
   } catch {
     return emptySettings();
   }
+}
+
+// Ajoute au compte les modèles, champs et fournisseurs vérifiés absents ; rien n'est remplacé.
+export async function addCatalog(database: D1Database, owner: string, now: string) {
+  const settings = await readSettings(database, owner);
+  const catalog = catalogSettings();
+  const merged = checkedSettings(settings, {
+    categories: catalog.categories,
+    fields: catalogFields(),
+    templates: catalogTemplates(),
+    suppliers: catalogSuppliers(),
+  });
+  await settingsStatement(database, owner, merged, now).run();
+  return merged;
 }
 
 export async function listEntries(database: D1Database, owner: string): Promise<StoredEntry[]> {
@@ -110,10 +130,7 @@ export async function createEntry(
   if ((count?.n ?? 0) >= MAX_ENTRIES)
     throw new ApiInputError(`Limite de ${MAX_ENTRIES} références atteinte.`);
   const settings = await readSettings(database, owner);
-  const merged = checkedSettings(settings, {
-    categories: [entry.category],
-    suppliers: [entry.supplier],
-  });
+  const merged = checkedSettings(settings, entryNames([entry]));
   await database.batch([
     database
       .prepare(
@@ -153,10 +170,7 @@ export async function updateEntry(
 ): Promise<StoredEntry> {
   const current = await requireEntry(database, owner, id);
   const settings = await readSettings(database, owner);
-  const merged = checkedSettings(settings, {
-    categories: [entry.category],
-    suppliers: [entry.supplier],
-  });
+  const merged = checkedSettings(settings, entryNames([entry]));
   await database.batch([
     database
       .prepare(
@@ -186,24 +200,52 @@ export async function deleteEntry(database: D1Database, owner: string, id: strin
 }
 
 // Imported entries always receive new ids, so an import never overwrites existing references.
+type ImportRecord = ReferenceEntry & { validation_status?: 'verified' | 'to_review' };
+
+// Données sans champ connu : le champ est créé à partir de sa clé.
+function fieldsFromData(entries: ReferenceEntry[], known: ReferenceField[]): ReferenceField[] {
+  const found = new Map<string, ReferenceField>();
+  for (const entry of entries)
+    for (const [key, value] of Object.entries(entry.data)) {
+      if (known.some((f) => f.key === key) || found.has(key)) continue;
+      const label = key.replace(/_/g, ' ');
+      found.set(key, {
+        key,
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+        type: typeof value === 'number' ? 'number' : 'text',
+      });
+    }
+  return [...found.values()];
+}
+
 export async function importReferences(
   database: D1Database,
   owner: string,
-  document: { settings: ReferenceSettings; entries: ReferenceEntry[] },
+  document: {
+    settings?: ReferenceSettings;
+    entries?: ImportRecord[];
+    records?: ImportRecord[];
+  },
   now: string,
+  acceptToReview = false,
 ) {
+  const records = [...(document.entries ?? []), ...(document.records ?? [])];
+  // Les lignes « à vérifier » ne sont enregistrées qu'après confirmation explicite.
+  const accepted: ReferenceEntry[] = records.filter(
+    (r) => acceptToReview || r.validation_status !== 'to_review',
+  );
   const count = await database
     .prepare('SELECT COUNT(*) AS n FROM reference_entries WHERE owner = ?')
     .bind(owner)
     .first<{ n: number }>();
-  if ((count?.n ?? 0) + document.entries.length > MAX_ENTRIES)
+  if ((count?.n ?? 0) + accepted.length > MAX_ENTRIES)
     throw new ApiInputError(`Limite de ${MAX_ENTRIES} références atteinte.`);
   const settings = await readSettings(database, owner);
-  const merged = checkedSettings(
-    checkedSettings(settings, document.settings),
-    entryNames(document.entries),
-  );
-  const inserts = document.entries.map((entry) =>
+  const merged = checkedSettings(checkedSettings(settings, document.settings ?? {}), {
+    ...entryNames(accepted),
+    fields: fieldsFromData(accepted, settings.fields),
+  });
+  const inserts = accepted.map((entry) =>
     database
       .prepare(
         'INSERT INTO reference_entries(id, owner, category, supplier, reference, label, data, created, updated) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -221,7 +263,7 @@ export async function importReferences(
       ),
   );
   await database.batch([...inserts, settingsStatement(database, owner, merged, now)]);
-  return { imported: document.entries.length, settings: merged };
+  return { imported: accepted.length, skipped: records.length - accepted.length, settings: merged };
 }
 
 export async function exportReferences(database: D1Database, owner: string, now = new Date()) {

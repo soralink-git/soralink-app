@@ -5,7 +5,12 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { responseErrorMessage, thrownMessage } from './lib/response-error';
-import { fieldKeyFor, MAX_ENTRIES, type ReferenceSettings } from './lib/references/model';
+import {
+  FIELD_TYPES,
+  fieldKeyFor,
+  MAX_ENTRIES,
+  type ReferenceSettings,
+} from './lib/references/model';
 import './references.css';
 
 type Value = string | number | boolean | null;
@@ -18,9 +23,18 @@ type Entry = {
   data: Record<string, Value>;
 };
 type Form = Omit<Entry, 'id' | 'data'> & { data: Record<string, string> };
-type ListKind = 'categories' | 'suppliers';
+type FieldType = (typeof FIELD_TYPES)[number];
+type TemplateMode = 'none' | 'optional' | 'required';
+type TemplateDraft = {
+  name: string;
+  category: string;
+  supplier: string;
+  fields: Record<string, TemplateMode>;
+};
+type ImportPreview = { document: any; total: number; toReview: number };
 
 const emptyForm: Form = { category: '', supplier: '', reference: '', label: '', data: {} };
+const emptyTemplate: TemplateDraft = { name: '', category: '', supplier: '', fields: {} };
 const hasValue = (v: unknown) => v !== undefined && v !== null && v !== '';
 
 export default function DashboardReferences({
@@ -29,10 +43,17 @@ export default function DashboardReferences({
   context: Pick<DashboardContext, 't' | 'ar' | 'setMsg'>;
 }) {
   const { t, ar, setMsg } = context;
+  const typeLabels: Record<FieldType, string> = {
+    text: t('Texte', 'نص'),
+    number: t('Nombre', 'عدد'),
+    date: t('Date', 'تاريخ'),
+    long: t('Texte long', 'نص طويل'),
+  };
   const [settings, setSettings] = useState<ReferenceSettings>({
     categories: [],
     suppliers: [],
     fields: [],
+    templates: [],
   });
   const [entries, setEntries] = useState<Entry[]>([]);
   const [token, setToken] = useState('');
@@ -40,13 +61,19 @@ export default function DashboardReferences({
   const [status, setStatus] = useState<'loading' | 'ready' | 'auth' | 'error'>('loading');
   const [working, setWorking] = useState(false);
   const [query, setQuery] = useState('');
-  const [draft, setDraft] = useState<Record<ListKind | 'fields', string>>({
+  const [draft, setDraft] = useState({
     categories: '',
-    suppliers: '',
     fields: '',
+    supplierName: '',
+    supplierZone: '',
   });
+  const [fieldType, setFieldType] = useState<FieldType>('text');
+  const [templateDraft, setTemplateDraft] = useState<TemplateDraft>(emptyTemplate);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
   const [form, setForm] = useState<Form>(emptyForm);
+  const [templateId, setTemplateId] = useState('');
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [acceptToReview, setAcceptToReview] = useState(false);
 
   const failure = (fr: string, da: string) => ({ fr, ar: da });
   const fail = (error: unknown, fallback: { fr: string; ar: string }) =>
@@ -109,7 +136,14 @@ export default function DashboardReferences({
   }, [token]);
 
   const fallbackSave = failure('Enregistrement impossible.', 'ما قدرناش نسجلو.');
+  const usedMessage = (used: number) =>
+    t(
+      `Utilisé par ${used} référence(s) : modifiez-les avant de le retirer.`,
+      `مستعمل فـ ${used} مرجع : بدّلهم قبل ما تحيدو.`,
+    );
+  const duplicateMessage = () => t('Ce nom existe déjà.', 'الاسم هذا كاين أصلا.');
 
+  // Envoie toujours la forme complète des réglages : le serveur ne retire rien d'autre.
   async function saveLists(next: ReferenceSettings) {
     setWorking(true);
     try {
@@ -122,27 +156,48 @@ export default function DashboardReferences({
     }
   }
 
-  function addName(kind: ListKind) {
-    const value = draft[kind].trim();
+  function addCategory() {
+    const value = draft.categories.trim();
     if (!value) return;
-    if (settings[kind].some((v) => v.toLowerCase() === value.toLowerCase()))
-      return setMsg(t('Ce nom existe déjà.', 'الاسم هذا كاين أصلا.'));
-    setDraft({ ...draft, [kind]: '' });
-    void saveLists({ ...settings, [kind]: [...settings[kind], value] });
+    if (settings.categories.some((v) => v.toLowerCase() === value.toLowerCase()))
+      return setMsg(duplicateMessage());
+    setDraft({ ...draft, categories: '' });
+    void saveLists({ ...settings, categories: [...settings.categories, value] });
   }
 
-  function removeName(kind: ListKind, value: string) {
-    const used = entries.filter(
-      (e) => e[kind === 'categories' ? 'category' : 'supplier'] === value,
-    ).length;
-    if (used)
-      return setMsg(
-        t(
-          `Utilisé par ${used} référence(s) : modifiez-les avant de le retirer.`,
-          `مستعمل فـ ${used} مرجع : بدّلهم قبل ما تحيدو.`,
-        ),
-      );
-    void saveLists({ ...settings, [kind]: settings[kind].filter((v) => v !== value) });
+  function removeCategory(value: string) {
+    const used = entries.filter((e) => e.category === value).length;
+    if (used) return setMsg(usedMessage(used));
+    void saveLists({ ...settings, categories: settings.categories.filter((v) => v !== value) });
+  }
+
+  function addSupplier() {
+    const name = draft.supplierName.trim();
+    if (!name) return;
+    if (settings.suppliers.some((s) => s.name.toLowerCase() === name.toLowerCase()))
+      return setMsg(duplicateMessage());
+    const zone = draft.supplierZone.trim();
+    setDraft({ ...draft, supplierName: '', supplierZone: '' });
+    void saveLists({
+      ...settings,
+      suppliers: [...settings.suppliers, { name, zone, active: true }],
+    });
+  }
+
+  function toggleSupplier(name: string) {
+    void saveLists({
+      ...settings,
+      suppliers: settings.suppliers.map((s) => (s.name === name ? { ...s, active: !s.active } : s)),
+    });
+  }
+
+  function removeSupplier(name: string) {
+    const used = entries.filter((e) => e.supplier === name).length;
+    if (used) return setMsg(usedMessage(used));
+    void saveLists({
+      ...settings,
+      suppliers: settings.suppliers.filter((s) => s.name !== name),
+    });
   }
 
   function addField() {
@@ -153,7 +208,7 @@ export default function DashboardReferences({
       settings.fields.map((f) => f.key),
     );
     setDraft({ ...draft, fields: '' });
-    void saveLists({ ...settings, fields: [...settings.fields, { key, label }] });
+    void saveLists({ ...settings, fields: [...settings.fields, { key, label, type: fieldType }] });
   }
 
   function removeField(key: string, label: string) {
@@ -165,11 +220,75 @@ export default function DashboardReferences({
           `الحقل « ${label} » فيه قيمة فـ ${used} مرجع.`,
         ),
       );
-    void saveLists({ ...settings, fields: settings.fields.filter((f) => f.key !== key) });
+    void saveLists({
+      ...settings,
+      fields: settings.fields.filter((f) => f.key !== key),
+      // Un modèle ne garde pas un champ retiré du dictionnaire.
+      templates: settings.templates.map((tp) => ({
+        ...tp,
+        fields: tp.fields.filter((f) => f.key !== key),
+      })),
+    });
+  }
+
+  function addTemplate() {
+    const name = templateDraft.name.trim();
+    if (!name) return;
+    const fields = settings.fields.flatMap((f) => {
+      const mode = templateDraft.fields[f.key] ?? 'none';
+      return mode === 'none' ? [] : [{ key: f.key, required: mode === 'required' }];
+    });
+    const id = fieldKeyFor(
+      name,
+      settings.templates.map((tp) => tp.id),
+    );
+    setTemplateDraft(emptyTemplate);
+    void saveLists({
+      ...settings,
+      templates: [
+        ...settings.templates,
+        {
+          id,
+          name,
+          category: templateDraft.category.trim(),
+          supplier: templateDraft.supplier.trim(),
+          fields,
+        },
+      ],
+    });
+  }
+
+  function removeTemplate(id: string) {
+    void saveLists({ ...settings, templates: settings.templates.filter((tp) => tp.id !== id) });
+  }
+
+  async function addCatalog() {
+    setWorking(true);
+    try {
+      const body = await post({ action: 'addCatalog' });
+      setSettings(body.settings);
+      setMsg(t('Catalogue vérifié ajouté.', 'الكتالوج المتحقق منو تزاد.'));
+    } catch (error) {
+      fail(error, fallbackSave);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  const activeTemplate = settings.templates.find((tp) => tp.id === templateId);
+  const requiredKeys = new Set(
+    activeTemplate?.fields.filter((f) => f.required).map((f) => f.key) ?? [],
+  );
+
+  function pickTemplate(id: string) {
+    setTemplateId(id);
+    const picked = settings.templates.find((tp) => tp.id === id);
+    if (picked) setForm({ ...form, category: picked.category, supplier: picked.supplier });
   }
 
   function openForm(entry?: Entry) {
     setEditing(entry ?? 'new');
+    setTemplateId('');
     setForm({
       category: entry?.category ?? '',
       supplier: entry?.supplier ?? '',
@@ -186,12 +305,18 @@ export default function DashboardReferences({
 
   function closeForm() {
     setEditing(null);
+    setTemplateId('');
     setForm(emptyForm);
   }
 
   async function saveEntry(event: FormEvent) {
     event.preventDefault();
     if (!editing) return;
+    const missing = settings.fields.find(
+      (f) => requiredKeys.has(f.key) && !(form.data[f.key] ?? '').trim(),
+    );
+    if (missing)
+      return setMsg(t(`Champ obligatoire : ${missing.label}`, `الحقل ضروري : ${missing.label}`));
     // Les valeurs de champs inconnus des réglages actuels sont conservées.
     const data: Record<string, Value> = editing === 'new' ? {} : { ...editing.data };
     for (const f of settings.fields) {
@@ -234,17 +359,44 @@ export default function DashboardReferences({
     }
   }
 
-  async function importFile(file: File) {
-    setWorking(true);
+  // Lit le fichier et montre le compte des lignes « à vérifier » avant l'import.
+  async function chooseImport(file: File) {
     try {
       const document = JSON.parse(await file.text());
-      const body = await post({ action: 'import', document });
-      setMsg(t(`${body.imported} référence(s) importée(s).`, `تزادو ${body.imported} مرجع.`));
-      await load();
+      const rows: any[] = Array.isArray(document?.entries)
+        ? document.entries
+        : Array.isArray(document?.records)
+          ? document.records
+          : [];
+      const toReview = rows.filter((row) => row?.validation_status === 'to_review').length;
+      setAcceptToReview(false);
+      setPreview({ document, total: rows.length, toReview });
     } catch (error) {
       if (error instanceof SyntaxError)
         setMsg(t('Fichier JSON invalide.', 'الملف ماشي JSON صحيح.'));
       else fail(error, failure('Import impossible.', 'ما قدرناش ندخلو الملف.'));
+    }
+  }
+
+  async function confirmImport() {
+    if (!preview) return;
+    setWorking(true);
+    try {
+      const body = await post({
+        action: 'import',
+        document: preview.document,
+        acceptToReview,
+      });
+      setPreview(null);
+      setMsg(
+        t(
+          `${body.imported} référence(s) importée(s), ${body.skipped} écartée(s).`,
+          `تزادو ${body.imported} مرجع، وتحيدو ${body.skipped}.`,
+        ),
+      );
+      await load();
+    } catch (error) {
+      fail(error, failure('Import impossible.', 'ما قدرناش ندخلو الملف.'));
     } finally {
       setWorking(false);
     }
@@ -287,61 +439,134 @@ export default function DashboardReferences({
       </section>
     );
 
-  const listEditor = (kind: ListKind, fr: string, da: string) => (
-    <div className="reference-list">
-      <h3>{t(fr, da)}</h3>
-      <div className="reference-chips">
-        {settings[kind].length === 0 && (
-          <p className="hint">{t('Aucun pour le moment.', 'ما كاين حتى واحد دابا.')}</p>
-        )}
-        {settings[kind].map((value) => (
-          <span key={value} className="reference-chip">
-            {value}
-            <button
-              type="button"
-              aria-label={t(`Retirer ${value}`, `حيد ${value}`)}
-              disabled={working}
-              onClick={() => removeName(kind, value)}
-            >
-              <X size={14} />
-            </button>
-          </span>
-        ))}
-      </div>
-      <form
-        className="reference-add"
-        onSubmit={(e) => {
-          e.preventDefault();
-          addName(kind);
-        }}
-      >
-        <input
-          value={draft[kind]}
-          maxLength={120}
-          aria-label={t(fr, da)}
-          onChange={(e) => setDraft({ ...draft, [kind]: e.target.value })}
-        />
-        <button className="secondary small" disabled={working || !draft[kind].trim()}>
-          <Plus size={16} />
-          {t('Ajouter', 'زيد')}
-        </button>
-      </form>
-    </div>
-  );
+  const importCount = preview
+    ? acceptToReview
+      ? preview.total
+      : preview.total - preview.toReview
+    : 0;
 
   return (
     <section className="panel references">
       <h2>{t('Mes références', 'المراجع ديالي')}</h2>
       <p className="hint">
         {t(
-          'Saisie manuelle de vos références, avec catégories, fournisseurs et champs personnalisés.',
-          'كتسجل المراجع بيدك، مع الفئات والمورّدين والحقول اللي بغيتي.',
+          'Saisie manuelle de vos références, avec catégories, fournisseurs, modèles et champs personnalisés.',
+          'كتسجل المراجع بيدك، مع الفئات والمورّدين والنماذج والحقول اللي بغيتي.',
         )}
       </p>
 
+      <div className="reference-actions">
+        <button className="secondary small" disabled={working} onClick={() => void addCatalog()}>
+          {t('Ajouter le catalogue vérifié', 'زيد الكتالوج المتحقق منو')}
+        </button>
+        <span className="hint">
+          {t(
+            'Ajoute les modèles, champs et fournisseurs vérifiés absents de vos listes. Rien n’est remplacé.',
+            'كيزيد النماذج والحقول والمورّدين المتحقق منهم اللي ماكاينينش فاللوائح ديالك. ما كيتبدل والو.',
+          )}
+        </span>
+      </div>
+
       <div className="reference-lists">
-        {listEditor('categories', 'Catégories', 'الفئات')}
-        {listEditor('suppliers', 'Fournisseurs', 'المورّدين')}
+        <div className="reference-list">
+          <h3>{t('Catégories', 'الفئات')}</h3>
+          <div className="reference-chips">
+            {settings.categories.length === 0 && (
+              <p className="hint">{t('Aucun pour le moment.', 'ما كاين حتى واحد دابا.')}</p>
+            )}
+            {settings.categories.map((value) => (
+              <span key={value} className="reference-chip">
+                {value}
+                <button
+                  type="button"
+                  aria-label={t(`Retirer ${value}`, `حيد ${value}`)}
+                  disabled={working}
+                  onClick={() => removeCategory(value)}
+                >
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+          <form
+            className="reference-add"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addCategory();
+            }}
+          >
+            <input
+              value={draft.categories}
+              maxLength={120}
+              aria-label={t('Catégories', 'الفئات')}
+              onChange={(e) => setDraft({ ...draft, categories: e.target.value })}
+            />
+            <button className="secondary small" disabled={working || !draft.categories.trim()}>
+              <Plus size={16} />
+              {t('Ajouter', 'زيد')}
+            </button>
+          </form>
+        </div>
+
+        <div className="reference-list">
+          <h3>{t('Fournisseurs', 'المورّدين')}</h3>
+          <div className="reference-chips">
+            {settings.suppliers.length === 0 && (
+              <p className="hint">{t('Aucun pour le moment.', 'ما كاين حتى واحد دابا.')}</p>
+            )}
+            {settings.suppliers.map((s) => (
+              <span
+                key={s.name}
+                className="reference-chip"
+                data-inactive={s.active ? undefined : 'true'}
+              >
+                {s.name}
+                {s.zone ? ` · ${s.zone}` : ''}
+                <button
+                  type="button"
+                  className="reference-chip-text"
+                  disabled={working}
+                  onClick={() => toggleSupplier(s.name)}
+                >
+                  {s.active ? t('Désactiver', 'وقّف') : t('Activer', 'فعّل')}
+                </button>
+                <button
+                  type="button"
+                  aria-label={t(`Retirer ${s.name}`, `حيد ${s.name}`)}
+                  disabled={working}
+                  onClick={() => removeSupplier(s.name)}
+                >
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+          <form
+            className="reference-add"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addSupplier();
+            }}
+          >
+            <input
+              value={draft.supplierName}
+              maxLength={120}
+              aria-label={t('Nom du fournisseur', 'اسم المورّد')}
+              onChange={(e) => setDraft({ ...draft, supplierName: e.target.value })}
+            />
+            <input
+              value={draft.supplierZone}
+              maxLength={120}
+              aria-label={t('Zone (facultatif)', 'المنطقة (اختياري)')}
+              onChange={(e) => setDraft({ ...draft, supplierZone: e.target.value })}
+            />
+            <button className="secondary small" disabled={working || !draft.supplierName.trim()}>
+              <Plus size={16} />
+              {t('Ajouter', 'زيد')}
+            </button>
+          </form>
+        </div>
+
         <div className="reference-list">
           <h3>{t('Champs', 'الحقول')}</h3>
           <div className="reference-chips">
@@ -350,7 +575,7 @@ export default function DashboardReferences({
             )}
             {settings.fields.map((field) => (
               <span key={field.key} className="reference-chip">
-                {field.label}
+                {field.label} · {typeLabels[field.type]}
                 <button
                   type="button"
                   aria-label={t(`Retirer ${field.label}`, `حيد ${field.label}`)}
@@ -375,48 +600,99 @@ export default function DashboardReferences({
               aria-label={t('Nom du champ', 'اسم الحقل')}
               onChange={(e) => setDraft({ ...draft, fields: e.target.value })}
             />
+            <select
+              value={fieldType}
+              aria-label={t('Type de champ', 'نوع الحقل')}
+              onChange={(e) => setFieldType(e.target.value as FieldType)}
+            >
+              {FIELD_TYPES.map((ty) => (
+                <option key={ty} value={ty}>
+                  {typeLabels[ty]}
+                </option>
+              ))}
+            </select>
             <button className="secondary small" disabled={working || !draft.fields.trim()}>
               <Plus size={16} />
               {t('Ajouter', 'زيد')}
             </button>
           </form>
         </div>
-      </div>
 
-      <div className="reference-toolbar">
-        <input
-          type="search"
-          value={query}
-          placeholder={t('Rechercher', 'قلّب')}
-          aria-label={t('Rechercher', 'قلّب')}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button className="primary small" disabled={working} onClick={() => openForm()}>
-          <Plus size={16} />
-          {t('Ajouter une référence', 'زيد مرجع')}
-        </button>
-        <label className="secondary small">
-          <Upload size={16} />
-          {t('Importer JSON', 'دخّل JSON')}
-          <input
-            type="file"
-            accept="application/json,.json"
-            hidden
-            disabled={working}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void importFile(file);
+        <div className="reference-list">
+          <h3>{t('Modèles', 'النماذج')}</h3>
+          <div className="reference-chips">
+            {settings.templates.length === 0 && (
+              <p className="hint">{t('Aucun modèle pour le moment.', 'ما كاين حتى نموذج دابا.')}</p>
+            )}
+            {settings.templates.map((tp) => (
+              <span key={tp.id} className="reference-chip">
+                {tp.name}
+                <button
+                  type="button"
+                  aria-label={t(`Retirer ${tp.name}`, `حيد ${tp.name}`)}
+                  disabled={working}
+                  onClick={() => removeTemplate(tp.id)}
+                >
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+          <form
+            className="reference-template-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addTemplate();
             }}
-          />
-        </label>
-        <a className="secondary small" href="/api/references?export=1" download>
-          <Download size={16} />
-          {t('Exporter JSON', 'صدّر JSON')}
-        </a>
-        <span className="hint">
-          {entries.length} / {MAX_ENTRIES}
-        </span>
+          >
+            <input
+              value={templateDraft.name}
+              maxLength={120}
+              placeholder={t('Nom du modèle', 'اسم النموذج')}
+              aria-label={t('Nom du modèle', 'اسم النموذج')}
+              onChange={(e) => setTemplateDraft({ ...templateDraft, name: e.target.value })}
+            />
+            <input
+              value={templateDraft.category}
+              maxLength={120}
+              placeholder={t('Catégorie (facultatif)', 'الفئة (اختياري)')}
+              aria-label={t('Catégorie du modèle', 'فئة النموذج')}
+              onChange={(e) => setTemplateDraft({ ...templateDraft, category: e.target.value })}
+            />
+            <input
+              value={templateDraft.supplier}
+              maxLength={120}
+              placeholder={t('Fournisseur (facultatif)', 'المورّد (اختياري)')}
+              aria-label={t('Fournisseur du modèle', 'مورّد النموذج')}
+              onChange={(e) => setTemplateDraft({ ...templateDraft, supplier: e.target.value })}
+            />
+            {settings.fields.length === 0 && (
+              <p className="hint">{t('Ajoutez d’abord des champs.', 'زيد الحقول الأول.')}</p>
+            )}
+            {settings.fields.map((f) => (
+              <label key={f.key} className="field">
+                {f.label}
+                <select
+                  value={templateDraft.fields[f.key] ?? 'none'}
+                  onChange={(e) =>
+                    setTemplateDraft({
+                      ...templateDraft,
+                      fields: { ...templateDraft.fields, [f.key]: e.target.value as TemplateMode },
+                    })
+                  }
+                >
+                  <option value="none">{t('Non inclus', 'ماشي ضمن')}</option>
+                  <option value="optional">{t('Facultatif', 'اختياري')}</option>
+                  <option value="required">{t('Obligatoire', 'ضروري')}</option>
+                </select>
+              </label>
+            ))}
+            <button className="secondary small" disabled={working || !templateDraft.name.trim()}>
+              <Plus size={16} />
+              {t('Ajouter le modèle', 'زيد النموذج')}
+            </button>
+          </form>
+        </div>
       </div>
 
       {editing && (
@@ -427,6 +703,19 @@ export default function DashboardReferences({
               : t('Modifier la référence', 'بدّل المرجع')}
           </h3>
           <div className="reference-grid">
+            {editing === 'new' && settings.templates.length > 0 && (
+              <label className="field">
+                {t('Modèle', 'النموذج')}
+                <select value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
+                  <option value="">{t('Aucun modèle', 'ما كاين حتى نموذج')}</option>
+                  {settings.templates.map((tp) => (
+                    <option key={tp.id} value={tp.id}>
+                      {tp.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="field">
               {t('Référence', 'المرجع')}
               <input
@@ -463,10 +752,11 @@ export default function DashboardReferences({
             </label>
             {settings.fields.map((f) => (
               <label key={f.key} className="field">
-                {f.label}
+                {requiredKeys.has(f.key) ? `${f.label} *` : f.label}
                 <input
                   value={form.data[f.key] ?? ''}
                   maxLength={1000}
+                  required={requiredKeys.has(f.key)}
                   onChange={(e) =>
                     setForm({ ...form, data: { ...form.data, [f.key]: e.target.value } })
                   }
@@ -480,9 +770,11 @@ export default function DashboardReferences({
             ))}
           </datalist>
           <datalist id="reference-suppliers">
-            {settings.suppliers.map((v) => (
-              <option key={v} value={v} />
-            ))}
+            {settings.suppliers
+              .filter((s) => s.active)
+              .map((s) => (
+                <option key={s.name} value={s.name} />
+              ))}
           </datalist>
           <div className="reference-actions">
             <button className="primary small" disabled={working}>
@@ -494,6 +786,92 @@ export default function DashboardReferences({
           </div>
         </form>
       )}
+
+      {preview && (
+        <div className="reference-form">
+          <h3>{t('Aperçu de l’import', 'شوف الاستيراد')}</h3>
+          <p className="hint">
+            {t(
+              `${preview.total} référence(s) dans le fichier, ${importCount} seront importée(s).`,
+              `${preview.total} مرجع فالملف، غادي يتزادو ${importCount}.`,
+            )}
+          </p>
+          {preview.toReview > 0 && (
+            <>
+              <p className="hint">
+                {t(
+                  `${preview.toReview} ligne(s) à vérifier : écartée(s) par défaut.`,
+                  `${preview.toReview} سطر خاصو تتحقق منو : تحيدو بصفة افتراضية.`,
+                )}
+              </p>
+              <label className="reference-confirm">
+                <input
+                  type="checkbox"
+                  checked={acceptToReview}
+                  onChange={(e) => setAcceptToReview(e.target.checked)}
+                />
+                {t(
+                  'J’ai vérifié ces lignes, les importer aussi',
+                  'تأكدت من هاد السطور، دخّلهم كذلك',
+                )}
+              </label>
+            </>
+          )}
+          <div className="reference-actions">
+            <button
+              className="primary small"
+              disabled={working}
+              onClick={() => void confirmImport()}
+            >
+              {t('Importer', 'دخّل')}
+            </button>
+            <button
+              type="button"
+              className="secondary small"
+              disabled={working}
+              onClick={() => setPreview(null)}
+            >
+              {t('Annuler', 'سالي')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="reference-toolbar">
+        <input
+          type="search"
+          value={query}
+          placeholder={t('Rechercher', 'قلّب')}
+          aria-label={t('Rechercher', 'قلّب')}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button className="primary small" disabled={working} onClick={() => openForm()}>
+          <Plus size={16} />
+          {t('Ajouter une référence', 'زيد مرجع')}
+        </button>
+        <label className="secondary small">
+          <Upload size={16} />
+          {t('Importer JSON', 'دخّل JSON')}
+          <input
+            type="file"
+            accept="application/json,.json"
+            hidden
+            disabled={working}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void chooseImport(file);
+            }}
+          />
+        </label>
+        <a className="secondary small" href="/api/references?export=1" download>
+          <Download size={16} />
+          {t('Exporter JSON', 'صدّر JSON')}
+        </a>
+        <span className="hint">
+          {entries.length} / {MAX_ENTRIES}
+        </span>
+      </div>
 
       {shown.length === 0 ? (
         <p className="hint">
