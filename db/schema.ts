@@ -225,3 +225,28 @@ export const paymentReceipts = sqliteTable(
     index('receipts_owner_created').on(t.owner, t.created),
   ],
 );
+export const referenceSettings = sqliteTable('reference_settings', {
+  owner: text('owner').primaryKey(),
+  data: text('data').notNull().default('{}'),
+  updated: text('updated').notNull(),
+});
+export const referenceAccess = sqliteTable('reference_access', {
+  owner: text('owner').primaryKey(),
+  token: text('token').notNull().unique(),
+  created: text('created').notNull(),
+});
+export const referenceEntries = sqliteTable(
+  'reference_entries',
+  {
+    id: text('id').primaryKey(),
+    owner: text('owner').notNull(),
+    category: text('category').notNull().default(''),
+    supplier: text('supplier').notNull().default(''),
+    reference: text('reference').notNull().default(''),
+    label: text('label').notNull().default(''),
+    data: text('data').notNull().default('{}'),
+    created: text('created').notNull(),
+    updated: text('updated').notNull(),
+  },
+  (t) => [index('reference_entries_owner_created').on(t.owner, t.created)],
+);

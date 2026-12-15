@@ -7,6 +7,7 @@ const req = require('node:module').createRequire(
 );
 const cache = {};
 function load(f) {
+  if (f.endsWith('.json')) return JSON.parse(fs.readFileSync(f, 'utf8'));
   if (cache[f]) return cache[f].exports;
   const m = { exports: {} };
   cache[f] = m;
