@@ -9,9 +9,10 @@ import {
   entryNames,
   MAX_ENTRIES,
   mergeSettings,
+  type ImportDocument,
+  prepareImport,
   referenceSettingsSchema,
   type ReferenceEntry,
-  type ReferenceField,
   type ReferenceSettings,
   type StoredEntry,
 } from './model';
@@ -64,14 +65,15 @@ export async function readSettings(
   }
 }
 
-// Ajoute au compte les modèles, champs et fournisseurs vérifiés absents ; rien n'est remplacé.
+// Ajoute au compte les modèles, champs et fournisseurs vérifiés absents ; rien n'est remplacé et
+// les modèles personnalisés (identifiant hors catalogue) restent enregistrés.
 export async function addCatalog(database: D1Database, owner: string, now: string) {
   const settings = await readSettings(database, owner);
   const catalog = catalogSettings();
   const merged = checkedSettings(settings, {
     categories: catalog.categories,
     fields: catalogFields(),
-    templates: catalogTemplates(),
+    templates: [...settings.templates, ...catalogTemplates()],
     suppliers: catalogSuppliers(),
   });
   await settingsStatement(database, owner, merged, now).run();
@@ -200,50 +202,33 @@ export async function deleteEntry(database: D1Database, owner: string, id: strin
 }
 
 // Imported entries always receive new ids, so an import never overwrites existing references.
-type ImportRecord = ReferenceEntry & { validation_status?: 'verified' | 'to_review' };
-
-// Données sans champ connu : le champ est créé à partir de sa clé.
-function fieldsFromData(entries: ReferenceEntry[], known: ReferenceField[]): ReferenceField[] {
-  const found = new Map<string, ReferenceField>();
-  for (const entry of entries)
-    for (const [key, value] of Object.entries(entry.data)) {
-      if (known.some((f) => f.key === key) || found.has(key)) continue;
-      const label = key.replace(/_/g, ' ');
-      found.set(key, {
-        key,
-        label: label.charAt(0).toUpperCase() + label.slice(1),
-        type: typeof value === 'number' ? 'number' : 'text',
-      });
-    }
-  return [...found.values()];
-}
-
+// Import Gemini ou export SoraLink : champs inconnus créés, lignes « à vérifier » écartées sauf confirmation.
 export async function importReferences(
   database: D1Database,
   owner: string,
-  document: {
-    settings?: ReferenceSettings;
-    entries?: ImportRecord[];
-    records?: ImportRecord[];
-  },
+  document: ImportDocument,
   now: string,
   acceptToReview = false,
 ) {
-  const records = [...(document.entries ?? []), ...(document.records ?? [])];
+  const settings = await readSettings(database, owner);
+  const prepared = prepareImport(document, settings);
   // Les lignes « à vérifier » ne sont enregistrées qu'après confirmation explicite.
-  const accepted: ReferenceEntry[] = records.filter(
-    (r) => acceptToReview || r.validation_status !== 'to_review',
-  );
+  const reviewRows = new Set(prepared.toReview);
+  const accepted = acceptToReview
+    ? prepared.entries
+    : prepared.entries.filter((entry) => !reviewRows.has(entry));
   const count = await database
     .prepare('SELECT COUNT(*) AS n FROM reference_entries WHERE owner = ?')
     .bind(owner)
     .first<{ n: number }>();
   if ((count?.n ?? 0) + accepted.length > MAX_ENTRIES)
     throw new ApiInputError(`Limite de ${MAX_ENTRIES} références atteinte.`);
-  const settings = await readSettings(database, owner);
-  const merged = checkedSettings(checkedSettings(settings, document.settings ?? {}), {
+  const merged = checkedSettings(settings, {
+    categories: [...(document.settings?.categories ?? []), ...prepared.categories],
+    suppliers: [...(document.settings?.suppliers ?? []), ...prepared.suppliers],
+    fields: [...(document.settings?.fields ?? []), ...prepared.fields],
+    templates: document.settings?.templates,
     ...entryNames(accepted),
-    fields: fieldsFromData(accepted, settings.fields),
   });
   const inserts = accepted.map((entry) =>
     database
@@ -263,7 +248,12 @@ export async function importReferences(
       ),
   );
   await database.batch([...inserts, settingsStatement(database, owner, merged, now)]);
-  return { imported: accepted.length, skipped: records.length - accepted.length, settings: merged };
+  return {
+    imported: accepted.length,
+    skipped: prepared.entries.length - accepted.length + prepared.skipped.length,
+    newFields: prepared.fields.filter((f) => !settings.fields.some((s) => s.key === f.key)).length,
+    settings: merged,
+  };
 }
 
 export async function exportReferences(database: D1Database, owner: string, now = new Date()) {

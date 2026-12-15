@@ -24,6 +24,18 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--brand-surface);
+  /* Une carte ne doit jamais déborder de sa colonne (chips longues, lien privé). */
+  min-width: 0;
+}
+
+.reference-list > *,
+.reference-chips > * {
+  min-width: 0;
+}
+
+.reference-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .reference-list h3,
@@ -97,6 +109,102 @@
 .reference-template-form {
   display: grid;
   gap: 0.5rem;
+}
+
+/* Bibliothèque de modèles : une vignette par modèle, la référence libre en tête. */
+.reference-picker {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--brand-surface);
+}
+
+.reference-picker .field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.reference-model-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reference-model {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--brand-tint-border);
+  border-radius: var(--radius-control);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.reference-model small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.reference-model:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.reference-templates {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reference-template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.reference-template small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* Mobile : le nom passe au-dessus de ses boutons plutôt que d'être écrasé. */
+@media (max-width: 40rem) {
+  .reference-template > span:first-child {
+    flex: 1 1 100%;
+  }
+}
+
+.reference-template-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.reference-list-wide {
+  grid-column: 1 / -1;
+}
+
+.reference-wide {
+  grid-column: 1 / -1;
 }
 
 .reference-confirm {
@@ -265,4 +373,34 @@
   clip: rect(0, 0, 0, 0);
   border: 0;
   white-space: nowrap;
+}
+
+/* Mobile : une colonne, champs et boutons à pleine largeur pour la saisie rapide. */
+@media (max-width: 40rem) {
+  .reference-lists,
+  .reference-grid,
+  .reference-picker {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-add {
+    flex-wrap: wrap;
+  }
+
+  .reference-add input,
+  .reference-add select {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .reference-model-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-toolbar > button,
+  .reference-toolbar > a.secondary,
+  .reference-toolbar > label.secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
