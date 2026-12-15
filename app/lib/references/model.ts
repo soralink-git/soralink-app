@@ -12,6 +12,14 @@ export const MAX_DATA_KEYS = 30;
 export const REFERENCE_IMPORT_BYTES = 3000000;
 export const FIELD_TYPES = ['text', 'number', 'date', 'long'] as const;
 export const VALIDATION_STATUSES = ['verified', 'to_review'] as const;
+// Champs qu'une référence ne doit jamais collecter, même via un import.
+export const SENSITIVE_FIELD =
+  /pass(word)?|mot_de_passe|pin$|_pin|code_secret|cvv|cvc|otp|validation|motdepasse/i;
+// Alias alignés sur l'exemple d'import Gemini (format `records`).
+export const IMPORT_ALIASES: Record<string, string> = {
+  provider: 'supplier',
+  contract_name: 'label',
+};
 
 const name = z
   .string()
@@ -110,6 +118,25 @@ export const referenceSettingsSchema = z
           });
   });
 
+// Import : la liste de champs du fichier sert d'alias (clé importée → champ existant par libellé).
+export const importSettingsSchema = z
+  .object({
+    categories: uniqueNames('Catégories'),
+    suppliers: suppliersSchema,
+    fields: z.array(referenceFieldSchema).max(MAX_FIELDS).default([]),
+    templates: templatesSchema,
+  })
+  .superRefine((settings, ctx) => {
+    const known = new Set(settings.fields.map((f) => f.key));
+    for (const t of settings.templates)
+      for (const f of t.fields)
+        if (!known.has(f.key))
+          ctx.addIssue({
+            code: 'custom',
+            message: `Le modèle « ${t.name} » utilise un champ absent du dictionnaire : ${f.key}.`,
+          });
+  });
+
 const entryFields = {
   category: name,
   supplier: name,
@@ -123,22 +150,50 @@ const entryMessage = 'Renseignez une référence ou un libellé.';
 export const referenceEntrySchema = z.object(entryFields).refine(entryRule, entryMessage);
 
 // Import : une ligne « à vérifier » est écartée sauf si l'utilisateur la confirme.
+// Format Gemini accepté : `provider` (fournisseur), `contract_name` (libellé) et `fields` imbriqués.
 const importRecordSchema = z
   .object({
-    ...entryFields,
+    category: name.optional(),
+    supplier: name.optional(),
+    reference: text(120).optional(),
+    label: text(200).optional(),
+    data: data.optional(),
+    provider: name.optional(),
+    contract_name: text(200).optional(),
+    fields: z.record(z.string(), value).optional(),
     validation_status: z.enum(VALIDATION_STATUSES).optional(),
   })
-  .refine(entryRule, entryMessage);
+  .transform((row): ReferenceEntry => {
+    const supplier = row.supplier ?? row.provider ?? '';
+    const label = row.label ?? row.contract_name ?? '';
+    // Les champs imbriqués passent avant `data` : ils viennent de la facture.
+    const nested: ReferenceEntry['data'] = {};
+    for (const [k, v] of Object.entries(nestedFields(row as Record<string, unknown>))) {
+      const key = /^[a-z][a-z0-9_]{0,39}$/.test(k) ? k : safeImportKey(k);
+      if (key) nested[key] = typeof v === 'string' ? v.slice(0, 1000) : (v as number | boolean);
+    }
+    return {
+      category: row.category ?? '',
+      supplier,
+      reference: row.reference ?? '',
+      label,
+      data: { ...row.data, ...nested },
+    };
+  })
+  .pipe(referenceEntrySchema);
 
 const importDocument = z
   .object({
     format: z.string().max(60).optional(),
     version: z.string().max(20).optional(),
-    settings: referenceSettingsSchema.optional(),
+    settings: importSettingsSchema.optional(),
     entries: z.array(importRecordSchema).max(MAX_ENTRIES).optional(),
     records: z.array(importRecordSchema).max(MAX_ENTRIES).optional(),
   })
-  .refine((d) => !!(d.entries || d.records), 'Aucune référence dans le fichier.')
+  .refine(
+    (d) => (d.entries?.length ?? 0) + (d.records?.length ?? 0) > 0,
+    'Aucune référence dans le fichier.',
+  )
   .refine(
     (d) => (d.entries?.length ?? 0) + (d.records?.length ?? 0) <= MAX_ENTRIES,
     `Import : ${MAX_ENTRIES} références maximum.`,
@@ -167,6 +222,7 @@ export type ReferenceField = z.infer<typeof referenceFieldSchema>;
 export type ReferenceEntry = z.infer<typeof referenceEntrySchema>;
 export type ReferenceAction = z.infer<typeof referenceActionSchema>;
 export type StoredEntry = ReferenceEntry & { id: string; created: string; updated: string };
+export type ImportDocument = z.infer<typeof importDocument>;
 
 export const emptySettings = (): ReferenceSettings => ({
   categories: [],
@@ -191,6 +247,9 @@ export const catalogSuppliers = (): ReferenceSupplier[] =>
     .map((s) => ({ name: s.name, zone: '', active: true }));
 
 export const catalogToReview = () => catalog.suppliers.filter((s) => s.status === 'to_verify');
+
+// Région à compléter par les fournisseurs locaux réels (jamais attribués automatiquement).
+export const catalogZone = () => catalog.zone;
 
 // Réglages d'un compte qui n'a encore rien enregistré : catalogue vérifié.
 export const catalogSettings = (): ReferenceSettings => {
@@ -228,6 +287,8 @@ export function mergeSettings(
 }
 
 // Clé stable d'un champ, dérivée du libellé et unique parmi les clés existantes.
+export const RESERVED_KEYS = new Set(['custom_fields']);
+
 export function fieldKeyFor(label: string, taken: string[]) {
   const base = label
     .normalize('NFD')
@@ -237,7 +298,9 @@ export function fieldKeyFor(label: string, taken: string[]) {
     .replace(/^_+|_+$/g, '');
   const root = (/^[a-z]/.test(base) ? base : 'champ_' + base).replace(/_+$/, '').slice(0, 30);
   let key = root;
-  for (let n = 2; taken.includes(key); n++) key = `${root}_${n}`;
+  // Une clé proposée peut être réservée (identifiant de modèle) : elle est alors suffixée.
+  const blocked = (k: string) => taken.includes(k) || RESERVED_KEYS.has(k);
+  for (let n = 2; blocked(key); n++) key = `${root}_${n}`;
   return key;
 }
 
@@ -265,6 +328,159 @@ export function entryNames(entries: ReferenceEntry[]): Partial<ReferenceSettings
       .map((e) => e.supplier)
       .filter(Boolean)
       .map((n) => ({ name: n, zone: '', active: true })),
+  };
+}
+
+// Clé reconnue ou créable pour un champ importé : identifiant lisible, jamais un champ sensible.
+export function safeImportKey(raw: string): string | null {
+  const key = String(raw)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+  if (!key || SENSITIVE_FIELD.test(key)) return null;
+  return /^[a-z]/.test(key) ? key : 'champ_' + key;
+}
+
+const labelFromKey = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+const importText = (v: unknown) =>
+  typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '';
+
+// Crée (une fois) la définition d'un champ inconnu trouvé dans un fichier importé.
+function importField(
+  key: string,
+  value: unknown,
+  known: Map<string, ReferenceField>,
+  created: Map<string, ReferenceField>,
+) {
+  if (known.has(key)) return;
+  const existing = created.get(key);
+  if (existing) {
+    if (typeof value === 'number') existing.type = 'number';
+    return;
+  }
+  created.set(key, {
+    key,
+    label: labelFromKey(key),
+    type: typeof value === 'number' ? 'number' : 'text',
+  });
+}
+
+const README_KEYS = new Set([
+  'format',
+  'version',
+  'source',
+  'validation_status',
+  'records',
+  'entries',
+  'fields',
+  'data',
+  // Colonnes de la référence : elles ne sont jamais recopiées dans les champs.
+  'category',
+  'supplier',
+  'reference',
+  'label',
+  'provider',
+  'contract_name',
+]);
+
+// Champs imbriqués d'une ligne (`fields: {...}`), jamais une liste de définitions.
+function nestedFields(row: Record<string, unknown>): Record<string, unknown> {
+  const fields = row.fields;
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return {};
+  return Object.fromEntries(
+    Object.entries(fields as Record<string, unknown>).filter(
+      ([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean',
+    ),
+  );
+}
+
+// Prépare un fichier importé (export SoraLink ou format Gemini `records`) pour l'enregistrement :
+// alias provider/contract_name, champs inconnus créés (sauf sensibles), catégories et
+// fournisseurs normalisés sur les noms existants. Aucune ligne n'est écartée pour un champ
+// ou une catégorie personnalisés ; seules les lignes vides le sont.
+export function prepareImport(document: ImportDocument, settings: ReferenceSettings) {
+  const known = new Map(settings.fields.map((f) => [f.key, f] as const));
+  const created = new Map<string, ReferenceField>();
+  const byLabel = new Map(settings.fields.map((f) => [f.label.toLowerCase(), f.key] as const));
+  // Une clé libre (pas encore au dictionnaire) peut être rattachée à un champ existant de même libellé.
+  const aliasKeys = new Map<string, string>();
+  for (const r of document.settings?.fields ?? []) {
+    const target = byLabel.get(r.label.toLowerCase());
+    if (target && !known.has(r.key)) aliasKeys.set(r.key, target);
+  }
+  const categories = new Map(settings.categories.map((c) => [c.toLowerCase(), c] as const));
+  const suppliers = new Map(settings.suppliers.map((s) => [s.name.toLowerCase(), s.name] as const));
+  const inactive = new Set(
+    settings.suppliers.filter((s) => !s.active).map((s) => s.name.toLowerCase()),
+  );
+
+  const entries: ReferenceEntry[] = [];
+  const toReview: ReferenceEntry[] = [];
+  const skipped: Array<{ reason: 'to_review' | 'invalid' }> = [];
+  const raw: unknown[] = [...(document.entries ?? []), ...(document.records ?? [])];
+  for (const record of raw) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      skipped.push({ reason: 'invalid' });
+      continue;
+    }
+    const row = record as Record<string, unknown>;
+    // Le contenu imbriqué `fields` passe avant les colonnes de l'objet extérieur.
+    const source: Record<string, unknown> = { ...row, ...nestedFields(row) };
+    // Une colonne `data` (export SoraLink) suit les mêmes règles, sans prendre la place de `fields`.
+    if (row.data && typeof row.data === 'object' && !Array.isArray(row.data))
+      for (const [k, v] of Object.entries(row.data as Record<string, unknown>))
+        if (source[k] === undefined) source[k] = v;
+    for (const [from, to] of Object.entries(IMPORT_ALIASES))
+      if (source[to] === undefined) source[to] = source[from];
+    const data: ReferenceEntry['data'] = {};
+    for (const [field, raw] of Object.entries(source)) {
+      if (README_KEYS.has(field)) continue;
+      if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') continue;
+      const key = safeImportKey(aliasKeys.get(field) ?? field);
+      if (!key) continue;
+      data[key] = typeof raw === 'number' ? raw : importText(raw).slice(0, 1000);
+      importField(key, raw, known, created);
+    }
+    const category = importText(source.category);
+    if (category && !categories.has(category.toLowerCase()))
+      categories.set(category.toLowerCase(), category);
+    const supplier = importText(source.supplier);
+    if (supplier && !suppliers.has(supplier.toLowerCase()))
+      suppliers.set(supplier.toLowerCase(), supplier);
+    const entry: ReferenceEntry = {
+      category: category ? (categories.get(category.toLowerCase()) ?? category) : '',
+      supplier: supplier ? (suppliers.get(supplier.toLowerCase()) ?? supplier) : '',
+      reference: importText(source.reference),
+      label: importText(source.label),
+      data,
+    };
+    if (!entry.reference && !entry.label) {
+      skipped.push({ reason: 'invalid' });
+      continue;
+    }
+    entries.push(entry);
+    if (source.validation_status === 'to_review') toReview.push(entry);
+  }
+  return {
+    entries,
+    toReview,
+    skipped,
+    categories: [...categories.values()],
+    suppliers: [
+      ...settings.suppliers,
+      ...[...suppliers.values()]
+        .filter(
+          (n) =>
+            !inactive.has(n.toLowerCase()) &&
+            !settings.suppliers.some((s) => s.name.toLowerCase() === n.toLowerCase()),
+        )
+        .map((supplierName) => ({ name: supplierName, zone: '', active: true })),
+    ],
+    fields: [...settings.fields, ...created.values()],
   };
 }
 

@@ -3,13 +3,17 @@ import type { DashboardContext } from './dashboard-editor';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Copy, Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { responseErrorMessage, thrownMessage } from './lib/response-error';
 import {
   FIELD_TYPES,
   fieldKeyFor,
   MAX_ENTRIES,
+  MAX_TEMPLATES,
+  type ReferenceField,
   type ReferenceSettings,
+  type ReferenceSupplier,
+  type ReferenceTemplate,
 } from './lib/references/model';
 import './references.css';
 
@@ -36,6 +40,65 @@ type ImportPreview = { document: any; total: number; toReview: number };
 const emptyForm: Form = { category: '', supplier: '', reference: '', label: '', data: {} };
 const emptyTemplate: TemplateDraft = { name: '', category: '', supplier: '', fields: {} };
 const hasValue = (v: unknown) => v !== undefined && v !== null && v !== '';
+
+// Filtre de la bibliothèque : catégorie, fournisseur et recherche libre, sans casse ni accents.
+export const normalizeSearch = (v: string) =>
+  v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+// Modèle qui n'apporte que des champs : une référence libre, puis tous les champs du compte.
+export const FIELDS_ONLY_TEMPLATE: ReferenceTemplate = {
+  id: 'custom_fields',
+  name: 'custom-fields',
+  category: '',
+  supplier: '',
+  fields: [],
+};
+
+export function filterTemplates(
+  templates: ReferenceTemplate[],
+  fields: ReferenceField[],
+  filter: { category?: string; supplier?: string; query?: string },
+) {
+  const category = normalizeSearch(filter.category ?? '');
+  const supplier = normalizeSearch(filter.supplier ?? '');
+  const query = normalizeSearch(filter.query ?? '');
+  const labelOf = (key: string) => fields.find((f) => f.key === key)?.label ?? key;
+  return templates.filter((t) => {
+    // La référence libre reste toujours proposée : les modèles ne limitent pas la saisie.
+    if (t.id !== FIELDS_ONLY_TEMPLATE.id) {
+      if (category && normalizeSearch(t.category) !== category) return false;
+      if (supplier && normalizeSearch(t.supplier) !== supplier) return false;
+    } else if (supplier) return false;
+    if (!query) return true;
+    return normalizeSearch(
+      [t.name, t.category, t.supplier, ...t.fields.map((f) => labelOf(f.key))].join(' '),
+    ).includes(query);
+  });
+}
+
+// Fournisseurs locaux actifs sans modèle : proposés pour la catégorie choisie, sans champ imposé.
+export function supplierTemplates(
+  suppliers: ReferenceSupplier[],
+  templates: ReferenceTemplate[],
+  category = '',
+): ReferenceTemplate[] {
+  return suppliers
+    .filter(
+      (s) =>
+        s.active && !templates.some((t) => normalizeSearch(t.supplier) === normalizeSearch(s.name)),
+    )
+    .map((s) => ({
+      id: `fournisseur:${s.name}`,
+      name: s.name,
+      category,
+      supplier: s.name,
+      fields: [],
+    }));
+}
 
 export default function DashboardReferences({
   context,
@@ -69,9 +132,16 @@ export default function DashboardReferences({
   });
   const [fieldType, setFieldType] = useState<FieldType>('text');
   const [templateDraft, setTemplateDraft] = useState<TemplateDraft>(emptyTemplate);
-  const [editing, setEditing] = useState<Entry | 'new' | null>(null);
-  const [form, setForm] = useState<Form>(emptyForm);
   const [templateId, setTemplateId] = useState('');
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [form, setForm] = useState<Form>(emptyForm);
+  const [newField, setNewField] = useState('');
+  const [picker, setPicker] = useState<{ category: string; supplier: string; query: string }>({
+    category: '',
+    supplier: '',
+    query: '',
+  });
+  const [quick, setQuick] = useState(false);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [acceptToReview, setAcceptToReview] = useState(false);
 
@@ -103,6 +173,17 @@ export default function DashboardReferences({
     setStatus('ready');
   }
 
+  useEffect(() => {
+    fetch('/api/references')
+      .then((response) => {
+        if (response.status === 401) return setStatus('auth');
+        if (!response.ok) throw new Error('load');
+        return response.json().then(applyLoaded);
+      })
+      .catch(() => setStatus('error'));
+  }, []);
+
+  // Recharge après une écriture : les listes restent la source affichée.
   async function load() {
     try {
       const response = await fetch('/api/references');
@@ -113,16 +194,6 @@ export default function DashboardReferences({
       setStatus('error');
     }
   }
-
-  useEffect(() => {
-    fetch('/api/references')
-      .then((response) => {
-        if (response.status === 401) return setStatus('auth');
-        if (!response.ok) throw new Error('load');
-        return response.json().then(applyLoaded);
-      })
-      .catch(() => setStatus('error'));
-  }, []);
 
   useEffect(() => {
     if (!token) return;
@@ -231,36 +302,89 @@ export default function DashboardReferences({
     });
   }
 
-  function addTemplate() {
+  // Le formulaire crée un modèle, ou le remplace quand on l'édite (identifiant conservé).
+  function saveTemplate() {
     const name = templateDraft.name.trim();
     if (!name) return;
     const fields = settings.fields.flatMap((f) => {
       const mode = templateDraft.fields[f.key] ?? 'none';
       return mode === 'none' ? [] : [{ key: f.key, required: mode === 'required' }];
     });
-    const id = fieldKeyFor(
+    const id =
+      templateId ||
+      fieldKeyFor(
+        name,
+        settings.templates.map((tp) => tp.id),
+      );
+    const next: ReferenceTemplate = {
+      id,
       name,
-      settings.templates.map((tp) => tp.id),
-    );
+      category: templateDraft.category.trim(),
+      supplier: templateDraft.supplier.trim(),
+      fields,
+    };
+    const templates = templateId
+      ? settings.templates.map((tp) => (tp.id === templateId ? next : tp))
+      : [...settings.templates, next];
     setTemplateDraft(emptyTemplate);
+    setTemplateId('');
+    void saveLists({ ...settings, templates });
+  }
+
+  function editTemplate(tp: ReferenceTemplate) {
+    setTemplateId(tp.id);
+    setTemplateDraft({
+      name: tp.name,
+      category: tp.category,
+      supplier: tp.supplier,
+      fields: Object.fromEntries(
+        tp.fields.map((f) => [f.key, f.required ? 'required' : 'optional']),
+      ),
+    });
+  }
+
+  function duplicateTemplate(tp: ReferenceTemplate) {
+    if (settings.templates.length >= MAX_TEMPLATES)
+      return setMsg(
+        t(`Modèles : ${MAX_TEMPLATES} maximum.`, `النماذج : ${MAX_TEMPLATES} كحد أقصى.`),
+      );
+    const suffix = t(' (copie)', ' (نسخة)');
+    const id = fieldKeyFor(
+      tp.name,
+      settings.templates.map((c) => c.id),
+    );
     void saveLists({
       ...settings,
-      templates: [
-        ...settings.templates,
-        {
-          id,
-          name,
-          category: templateDraft.category.trim(),
-          supplier: templateDraft.supplier.trim(),
-          fields,
-        },
-      ],
+      templates: [...settings.templates, { ...tp, id, name: (tp.name + suffix).slice(0, 120) }],
     });
   }
 
   function removeTemplate(id: string) {
+    if (templateId === id) {
+      setTemplateId('');
+      setTemplateDraft(emptyTemplate);
+    }
     void saveLists({ ...settings, templates: settings.templates.filter((tp) => tp.id !== id) });
   }
+
+  const addFieldFromForm = (label: string) => {
+    const clean = label.trim();
+    if (!clean) return;
+    const key = fieldKeyFor(
+      clean,
+      settings.fields.map((f) => f.key),
+    );
+    setForm({ ...form, data: { ...form.data, [key]: '' } });
+    if (templateId)
+      setTemplateDraft({
+        ...templateDraft,
+        fields: { ...templateDraft.fields, [key]: 'optional' },
+      });
+    void saveLists({
+      ...settings,
+      fields: [...settings.fields, { key, label: clean, type: 'text' }],
+    });
+  };
 
   async function addCatalog() {
     setWorking(true);
@@ -279,19 +403,62 @@ export default function DashboardReferences({
   const requiredKeys = new Set(
     activeTemplate?.fields.filter((f) => f.required).map((f) => f.key) ?? [],
   );
+  const categories = [
+    ...new Set([...settings.categories, ...settings.templates.map((tp) => tp.category)]),
+  ].filter(Boolean);
+  const suppliers = [
+    ...new Set([
+      ...settings.suppliers.map((s) => s.name),
+      ...settings.templates.map((tp) => tp.supplier),
+    ]),
+  ].filter(Boolean);
+  const library: ReferenceTemplate[] = [
+    FIELDS_ONLY_TEMPLATE,
+    ...settings.templates,
+    ...supplierTemplates(settings.suppliers, settings.templates, picker.category),
+  ];
+  const shownTemplates = filterTemplates(library, settings.fields, picker);
+  const pickerSuppliers = picker.category
+    ? suppliers.filter((name) =>
+        library.some(
+          (tp) =>
+            normalizeSearch(tp.supplier) === normalizeSearch(name) &&
+            (!tp.category || normalizeSearch(tp.category) === normalizeSearch(picker.category)),
+        ),
+      )
+    : suppliers;
+  // Ordre du formulaire : champs du modèle en tête, puis les autres champs du compte.
+  const formKeys = [
+    ...new Set([
+      ...(activeTemplate?.fields.map((f) => f.key) ?? []),
+      ...settings.fields.map((f) => f.key),
+    ]),
+  ].filter((k) => settings.fields.some((f) => f.key === k));
 
   function pickTemplate(id: string) {
     setTemplateId(id);
-    const picked = settings.templates.find((tp) => tp.id === id);
-    if (picked) setForm({ ...form, category: picked.category, supplier: picked.supplier });
+    const picked = library.find((tp) => tp.id === id);
+    if (!picked) return;
+    setForm((current) => ({
+      ...current,
+      category: picked.category || current.category,
+      supplier: picked.supplier || current.supplier,
+      data: Object.fromEntries(
+        [...picked.fields.map((f) => f.key), ...Object.keys(current.data)].map((k) => [
+          k,
+          current.data[k] ?? '',
+        ]),
+      ),
+    }));
   }
 
   function openForm(entry?: Entry) {
-    setEditing(entry ?? 'new');
+    setEditing(entry ?? null);
     setTemplateId('');
+    setNewField('');
     setForm({
-      category: entry?.category ?? '',
-      supplier: entry?.supplier ?? '',
+      category: entry?.category ?? (picker.category || ''),
+      supplier: entry?.supplier ?? (picker.supplier || ''),
       reference: entry?.reference ?? '',
       label: entry?.label ?? '',
       data: Object.fromEntries(
@@ -306,19 +473,19 @@ export default function DashboardReferences({
   function closeForm() {
     setEditing(null);
     setTemplateId('');
+    setNewField('');
     setForm(emptyForm);
   }
 
   async function saveEntry(event: FormEvent) {
     event.preventDefault();
-    if (!editing) return;
     const missing = settings.fields.find(
       (f) => requiredKeys.has(f.key) && !(form.data[f.key] ?? '').trim(),
     );
     if (missing)
       return setMsg(t(`Champ obligatoire : ${missing.label}`, `الحقل ضروري : ${missing.label}`));
     // Les valeurs de champs inconnus des réglages actuels sont conservées.
-    const data: Record<string, Value> = editing === 'new' ? {} : { ...editing.data };
+    const data: Record<string, Value> = editing ? { ...editing.data } : {};
     for (const f of settings.fields) {
       const value = (form.data[f.key] ?? '').trim();
       if (value) data[f.key] = value;
@@ -333,10 +500,21 @@ export default function DashboardReferences({
     };
     setWorking(true);
     try {
-      if (editing === 'new') await post({ action: 'createEntry', entry });
-      else await post({ action: 'updateEntry', id: editing.id, entry });
-      closeForm();
-      setMsg(t('Référence enregistrée.', 'المرجع تسجل.'));
+      if (editing) await post({ action: 'updateEntry', id: editing.id, entry });
+      else await post({ action: 'createEntry', entry });
+      if (quick && !editing) {
+        // Saisie rapide : l'en-tête (modèle, catégorie, fournisseur) reste, les champs sont vidés.
+        setForm({
+          ...form,
+          reference: '',
+          label: '',
+          data: Object.fromEntries(Object.keys(form.data).map((k) => [k, ''])),
+        });
+        setMsg(t('Référence enregistrée. Saisissez la suivante.', 'المرجع تسجل. دخّل اللي موراه.'));
+      } else {
+        closeForm();
+        setMsg(t('Référence enregistrée.', 'المرجع تسجل.'));
+      }
       await load();
     } catch (error) {
       fail(error, fallbackSave);
@@ -350,7 +528,7 @@ export default function DashboardReferences({
     setWorking(true);
     try {
       await post({ action: 'deleteEntry', id: entry.id });
-      if (editing !== 'new' && editing?.id === entry.id) closeForm();
+      if (editing?.id === entry.id) closeForm();
       await load();
     } catch (error) {
       fail(error, failure('Suppression impossible.', 'ما قدرناش نمسحو.'));
@@ -618,31 +796,71 @@ export default function DashboardReferences({
           </form>
         </div>
 
-        <div className="reference-list">
+        <div className="reference-list reference-list-wide">
           <h3>{t('Modèles', 'النماذج')}</h3>
-          <div className="reference-chips">
+          <p className="hint">
+            {t(
+              'Image de la facture du client : les champs du modèle sont modifiables un par un.',
+              'مثال ديال الفاتورة : حقول النموذج تقدر تبدل كل واحد.',
+            )}
+          </p>
+          <ul className="reference-templates">
             {settings.templates.length === 0 && (
-              <p className="hint">{t('Aucun modèle pour le moment.', 'ما كاين حتى نموذج دابا.')}</p>
+              <li className="hint">
+                {t('Aucun modèle pour le moment.', 'ما كاين حتى نموذج دابا.')}
+              </li>
             )}
             {settings.templates.map((tp) => (
-              <span key={tp.id} className="reference-chip">
-                {tp.name}
-                <button
-                  type="button"
-                  aria-label={t(`Retirer ${tp.name}`, `حيد ${tp.name}`)}
-                  disabled={working}
-                  onClick={() => removeTemplate(tp.id)}
-                >
-                  <X size={14} />
-                </button>
-              </span>
+              <li key={tp.id} className="reference-template">
+                <span>
+                  <strong>{tp.name}</strong>
+                  <small>
+                    {[
+                      tp.category,
+                      tp.supplier,
+                      t(`${tp.fields.length} champ(s)`, `${tp.fields.length} حقل`),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </span>
+                <span className="reference-template-actions">
+                  <button
+                    type="button"
+                    className="secondary small"
+                    aria-label={t(`Modifier ${tp.name}`, `بدّل ${tp.name}`)}
+                    disabled={working}
+                    onClick={() => editTemplate(tp)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary small"
+                    aria-label={t(`Dupliquer ${tp.name}`, `نسخ ${tp.name}`)}
+                    disabled={working}
+                    onClick={() => duplicateTemplate(tp)}
+                  >
+                    <Copy size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary small"
+                    aria-label={t(`Retirer ${tp.name}`, `حيد ${tp.name}`)}
+                    disabled={working}
+                    onClick={() => removeTemplate(tp.id)}
+                  >
+                    <X size={16} />
+                  </button>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
           <form
             className="reference-template-form"
             onSubmit={(e) => {
               e.preventDefault();
-              addTemplate();
+              saveTemplate();
             }}
           >
             <input
@@ -653,6 +871,7 @@ export default function DashboardReferences({
               onChange={(e) => setTemplateDraft({ ...templateDraft, name: e.target.value })}
             />
             <input
+              list="reference-categories"
               value={templateDraft.category}
               maxLength={120}
               placeholder={t('Catégorie (facultatif)', 'الفئة (اختياري)')}
@@ -660,6 +879,7 @@ export default function DashboardReferences({
               onChange={(e) => setTemplateDraft({ ...templateDraft, category: e.target.value })}
             />
             <input
+              list="reference-suppliers"
               value={templateDraft.supplier}
               maxLength={120}
               placeholder={t('Fournisseur (facultatif)', 'المورّد (اختياري)')}
@@ -689,30 +909,53 @@ export default function DashboardReferences({
             ))}
             <button className="secondary small" disabled={working || !templateDraft.name.trim()}>
               <Plus size={16} />
-              {t('Ajouter le modèle', 'زيد النموذج')}
+              {templateId
+                ? t('Enregistrer le modèle', 'سجّل النموذج')
+                : t('Ajouter le modèle', 'زيد النموذج')}
             </button>
+            {templateId && (
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => {
+                  setTemplateId('');
+                  setTemplateDraft(emptyTemplate);
+                }}
+              >
+                {t('Annuler', 'سالي')}
+              </button>
+            )}
           </form>
         </div>
       </div>
 
-      {editing && (
+      {(editing || templateId) && (
         <form className="reference-form" onSubmit={saveEntry}>
           <h3>
-            {editing === 'new'
-              ? t('Nouvelle référence', 'مرجع جديد')
-              : t('Modifier la référence', 'بدّل المرجع')}
+            {editing
+              ? t('Modifier la référence', 'بدّل المرجع')
+              : t('Nouvelle référence', 'مرجع جديد')}
           </h3>
           <div className="reference-grid">
-            {editing === 'new' && settings.templates.length > 0 && (
+            {editing ? (
+              <p className="hint reference-wide">
+                {t(
+                  'Les valeurs restent enregistrées même si le modèle est modifié ensuite.',
+                  'القيم كتبقى مسجلة حتى إلا تبدل النموذج من بعد.',
+                )}
+              </p>
+            ) : (
               <label className="field">
-                {t('Modèle', 'النموذج')}
+                {t('Modèle prédéfini', 'نموذج جاهز')}
                 <select value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
-                  <option value="">{t('Aucun modèle', 'ما كاين حتى نموذج')}</option>
-                  {settings.templates.map((tp) => (
-                    <option key={tp.id} value={tp.id}>
-                      {tp.name}
-                    </option>
-                  ))}
+                  <option value="">{t('Référence libre', 'مرجع حر')}</option>
+                  {library
+                    .filter((tp) => tp.id !== FIELDS_ONLY_TEMPLATE.id)
+                    .map((tp) => (
+                      <option key={tp.id} value={tp.id}>
+                        {[tp.name, tp.category].filter(Boolean).join(' · ')}
+                      </option>
+                    ))}
                 </select>
               </label>
             )}
@@ -750,22 +993,63 @@ export default function DashboardReferences({
                 onChange={(e) => setForm({ ...form, supplier: e.target.value })}
               />
             </label>
-            {settings.fields.map((f) => (
-              <label key={f.key} className="field">
-                {requiredKeys.has(f.key) ? `${f.label} *` : f.label}
-                <input
-                  value={form.data[f.key] ?? ''}
-                  maxLength={1000}
-                  required={requiredKeys.has(f.key)}
-                  onChange={(e) =>
-                    setForm({ ...form, data: { ...form.data, [f.key]: e.target.value } })
-                  }
-                />
-              </label>
-            ))}
+            {formKeys.map((key) => {
+              const field = settings.fields.find((c) => c.key === key)!;
+              const value = form.data[field.key] ?? '';
+              const update = (v: string) =>
+                setForm({ ...form, data: { ...form.data, [field.key]: v } });
+              return (
+                <label
+                  key={field.key}
+                  className={field.type === 'long' ? 'field reference-wide' : 'field'}
+                >
+                  {requiredKeys.has(field.key) ? `${field.label} *` : field.label}
+                  {field.type === 'long' ? (
+                    <textarea
+                      value={value}
+                      maxLength={1000}
+                      rows={3}
+                      required={requiredKeys.has(field.key)}
+                      onChange={(e) => update(e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      type={
+                        field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'
+                      }
+                      value={value}
+                      maxLength={field.type === 'text' ? 1000 : undefined}
+                      required={requiredKeys.has(field.key)}
+                      onChange={(e) => update(e.target.value)}
+                    />
+                  )}
+                </label>
+              );
+            })}
+            <div className="reference-wide reference-add">
+              <input
+                value={newField}
+                maxLength={120}
+                placeholder={t('Nouveau champ, ex. Quartier', 'حقل جديد، مثلا الحي')}
+                aria-label={t('Nom du nouveau champ', 'اسم الحقل الجديد')}
+                onChange={(e) => setNewField(e.target.value)}
+              />
+              <button
+                type="button"
+                className="secondary small"
+                disabled={working || !newField.trim()}
+                onClick={() => {
+                  addFieldFromForm(newField);
+                  setNewField('');
+                }}
+              >
+                <Plus size={16} />
+                {t('Ajouter ce champ', 'زيد هاد الحقل')}
+              </button>
+            </div>
           </div>
           <datalist id="reference-categories">
-            {settings.categories.map((v) => (
+            {categories.map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>
@@ -783,6 +1067,16 @@ export default function DashboardReferences({
             <button type="button" className="secondary small" onClick={closeForm}>
               {t('Annuler', 'سالي')}
             </button>
+            {!editing && (
+              <label className="reference-confirm">
+                <input
+                  type="checkbox"
+                  checked={quick}
+                  onChange={(e) => setQuick(e.target.checked)}
+                />
+                {t('Enchaîner plusieurs contrats', 'زيد غيرو من بعد')}
+              </label>
+            )}
           </div>
         </form>
       )}
@@ -871,6 +1165,89 @@ export default function DashboardReferences({
         <span className="hint">
           {entries.length} / {MAX_ENTRIES}
         </span>
+      </div>
+
+      <div className="reference-picker">
+        <label className="field">
+          {t('Catégorie', 'الفئة')}
+          <select
+            value={picker.category}
+            onChange={(e) => setPicker({ ...picker, category: e.target.value, supplier: '' })}
+          >
+            <option value="">{t('Toutes les catégories', 'جميع الفئات')}</option>
+            {categories.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          {t('Fournisseur ou organisme', 'المورّد ولا المؤسسة')}
+          <select
+            value={picker.supplier}
+            onChange={(e) => setPicker({ ...picker, supplier: e.target.value })}
+          >
+            <option value="">{t('Tous', 'الكل')}</option>
+            {pickerSuppliers.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          {t('Rechercher un modèle', 'قلّب على نموذج')}
+          <input
+            type="search"
+            value={picker.query}
+            aria-label={t('Rechercher un modèle', 'قلّب على نموذج')}
+            onChange={(e) => setPicker({ ...picker, query: e.target.value })}
+          />
+        </label>
+        <p className="hint reference-wide">
+          {t(
+            'Choisissez un modèle prédéfini, ou gardez la saisie libre.',
+            'ختار نموذج جاهز، ولا خلّي التسجيل الحر.',
+          )}
+        </p>
+        <ul className="reference-model-grid">
+          {shownTemplates.map((tp) => (
+            <li key={tp.id}>
+              <button
+                type="button"
+                className="reference-model"
+                aria-label={
+                  tp.id === FIELDS_ONLY_TEMPLATE.id
+                    ? t('Référence libre', 'مرجع حر')
+                    : t(`Nouvelle référence : ${tp.name}`, `مرجع جديد : ${tp.name}`)
+                }
+                disabled={working}
+                onClick={() => {
+                  setQuick(false);
+                  openForm();
+                  pickTemplate(tp.id);
+                }}
+              >
+                <strong>
+                  {tp.id === FIELDS_ONLY_TEMPLATE.id ? t('Référence libre', 'مرجع حر') : tp.name}
+                </strong>
+                <small>
+                  {tp.id === FIELDS_ONLY_TEMPLATE.id
+                    ? t(
+                        'Vos propres catégorie, fournisseur et champs',
+                        'الفئة والمورّد والحقول اللي بغيتي',
+                      )
+                    : [tp.category, tp.supplier].filter(Boolean).join(' · ') ||
+                      t('Sans catégorie', 'بلا فئة')}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {shownTemplates.length === 0 && (
+          <p className="hint">{t('Aucun modèle ne correspond.', 'ما كاين حتى نموذج كيوافق.')}</p>
+        )}
       </div>
 
       {shown.length === 0 ? (
