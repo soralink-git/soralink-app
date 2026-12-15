@@ -76,7 +76,6 @@ const VALID_DASHBOARD_TABS = new Set([
   'schedule',
   'share',
   'orders',
-  'references',
   'profile',
   'sections',
   'catalogue',
