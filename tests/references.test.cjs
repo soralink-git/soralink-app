@@ -1,0 +1,256 @@
+const { test } = require('node:test'),
+  strictAssert = require('node:assert/strict'),
+  fs = require('node:fs'),
+  path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { load } = require('./ts-loader.cjs');
+// Values built in the loaded module come from another realm: compare them as plain JSON.
+const assert = {
+  ...strictAssert,
+  deepEqual: (a, b) => strictAssert.deepEqual(JSON.parse(JSON.stringify(a)), b),
+};
+const model = load(path.resolve('app/lib/references/model.ts'));
+const store = load(path.resolve('app/lib/references/store.ts'));
+const { ApiInputError, validateInput } = load(path.resolve('app/lib/api-validation.ts'));
+
+function fixture() {
+  const sqlite = new DatabaseSync(':memory:');
+  for (const name of fs
+    .readdirSync('drizzle')
+    .filter((n) => /^\d{4}.*\.sql$/.test(n))
+    .sort())
+    sqlite.exec(fs.readFileSync('drizzle/' + name, 'utf8'));
+  return {
+    prepare(sql) {
+      let values = [];
+      return {
+        bind(...args) {
+          values = args;
+          return this;
+        },
+        async first() {
+          return sqlite.prepare(sql).get(...values) || null;
+        },
+        async all() {
+          return { results: sqlite.prepare(sql).all(...values) };
+        },
+        async run() {
+          return {
+            results: [],
+            meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) },
+          };
+        },
+      };
+    },
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const result = [];
+        for (const statement of statements) result.push(await statement.run());
+        sqlite.exec('COMMIT');
+        return result;
+      } catch (e) {
+        sqlite.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  };
+}
+
+const NOW = '2026-01-01T10:00:00.000Z';
+const LATER = '2026-01-02T10:00:00.000Z';
+const entry = (over = {}) => ({
+  category: 'Cuir',
+  supplier: 'Atelier Nord',
+  reference: 'REF-1',
+  label: 'Sac',
+  data: { couleur: 'noir', poids: 1.2 },
+  ...over,
+});
+
+test('schémas : actions, références et clés de champs', () => {
+  const { referenceActionSchema, referenceEntrySchema } = model;
+  assert.equal(referenceActionSchema.safeParse({ action: 'deleteEntry', id: 'a' }).success, true);
+  assert.equal(referenceActionSchema.safeParse({ action: 'unknown' }).success, false);
+  assert.equal(referenceEntrySchema.safeParse(entry({ reference: '', label: '' })).success, false);
+  assert.equal(
+    referenceEntrySchema.safeParse(entry({ reference: '', label: 'Ceinture' })).success,
+    true,
+  );
+  assert.equal(referenceEntrySchema.safeParse(entry({ data: { 'Bad Key': 'x' } })).success, false);
+  assert.equal(
+    referenceEntrySchema.safeParse(entry({ data: { couleur: 'x'.repeat(1001) } })).success,
+    false,
+  );
+});
+
+test('listes : doublons ignorés sans casse, limite de 60 noms', () => {
+  const { referenceSettingsSchema, MAX_LIST } = model;
+  const parsed = referenceSettingsSchema.parse({
+    categories: ['Cuir', 'cuir', '  Tissu  ', ''],
+    suppliers: [],
+    fields: [{ key: 'couleur', label: 'Couleur' }],
+  });
+  assert.deepEqual(parsed.categories, ['Cuir', 'Tissu']);
+  const many = Array.from({ length: MAX_LIST + 1 }, (_, i) => 'C' + i);
+  assert.throws(
+    () => validateInput(referenceSettingsSchema, { categories: many, suppliers: [], fields: [] }),
+    ApiInputError,
+  );
+});
+
+test('fusion : garde l’ordre existant et ajoute sans doublon', () => {
+  const merged = model.mergeSettings(
+    { categories: ['Cuir'], suppliers: ['A'], fields: [{ key: 'couleur', label: 'Couleur' }] },
+    {
+      categories: ['tissu', 'CUIR', 'Métal'],
+      suppliers: [],
+      fields: [
+        { key: 'couleur', label: 'Autre' },
+        { key: 'poids', label: 'Poids' },
+      ],
+    },
+  );
+  assert.deepEqual(merged.categories, ['Cuir', 'tissu', 'Métal']);
+  assert.deepEqual(merged.suppliers, ['A']);
+  assert.deepEqual(
+    merged.fields.map((f) => f.key),
+    ['couleur', 'poids'],
+  );
+  assert.equal(merged.fields[0].label, 'Couleur');
+});
+
+test('CRUD : création, mise à jour, suppression et listes', async () => {
+  const db = fixture();
+  const created = await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  assert.equal(created.id, 'e1');
+  assert.equal(created.created, NOW);
+  const settings = await store.readSettings(db, 'user1');
+  assert.deepEqual(settings.categories, ['Cuir']);
+  assert.deepEqual(settings.suppliers, ['Atelier Nord']);
+
+  const updated = await store.updateEntry(db, 'user1', 'e1', entry({ label: 'Sac XL' }), LATER);
+  assert.equal(updated.label, 'Sac XL');
+  assert.equal(updated.created, NOW);
+  assert.equal(updated.updated, LATER);
+
+  const list = await store.listEntries(db, 'user1');
+  assert.equal(list.length, 1);
+  assert.deepEqual(list[0].data, { couleur: 'noir', poids: 1.2 });
+
+  await store.deleteEntry(db, 'user1', 'e1');
+  assert.equal((await store.listEntries(db, 'user1')).length, 0);
+});
+
+test('isolation : un compte ne voit ni ne modifie les références d’un autre', async () => {
+  const db = fixture();
+  await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  assert.deepEqual(await store.listEntries(db, 'user2'), []);
+  await assert.rejects(
+    store.updateEntry(db, 'user2', 'e1', entry(), LATER),
+    (e) => e.status === 404,
+  );
+  await assert.rejects(store.deleteEntry(db, 'user2', 'e1'), (e) => e.status === 404);
+  assert.equal((await store.listEntries(db, 'user1')).length, 1);
+});
+
+test('réglages : une catégorie utilisée ne peut pas être retirée', async () => {
+  const db = fixture();
+  await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  const saved = await store.saveSettings(
+    db,
+    'user1',
+    { categories: ['Tissu'], suppliers: [], fields: [{ key: 'couleur', label: 'Couleur' }] },
+    LATER,
+  );
+  assert.deepEqual(saved.categories, ['Tissu', 'Cuir']);
+  assert.deepEqual(saved.suppliers, ['Atelier Nord']);
+  assert.deepEqual(await store.readSettings(db, 'user1'), saved);
+});
+
+test('limite : 2000 références par compte, création et import', async () => {
+  const db = fixture();
+  const insert = db.prepare(
+    'INSERT INTO reference_entries(id, owner, category, supplier, reference, label, data, created, updated) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+  for (let i = 0; i < model.MAX_ENTRIES; i++)
+    await insert.bind('x' + i, 'full', '', '', 'R' + i, '', '{}', NOW, NOW).run();
+  await assert.rejects(
+    store.createEntry(db, 'full', entry(), NOW),
+    (e) => e instanceof ApiInputError,
+  );
+  await assert.rejects(
+    store.importReferences(
+      db,
+      'full',
+      { settings: model.emptySettings(), entries: [entry()] },
+      NOW,
+    ),
+    (e) => e instanceof ApiInputError,
+  );
+});
+
+test('import : nouveaux ids, fusion des réglages, sans écraser l’existant', async () => {
+  const db = fixture();
+  await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  const result = await store.importReferences(
+    db,
+    'user1',
+    {
+      settings: {
+        categories: ['Métal'],
+        suppliers: [],
+        fields: [{ key: 'taille', label: 'Taille' }],
+      },
+      entries: [
+        entry({ category: 'Métal', supplier: 'Forge', reference: 'M-9' }),
+        entry({ reference: 'REF-1' }),
+      ],
+    },
+    LATER,
+  );
+  assert.equal(result.imported, 2);
+  assert.deepEqual(result.settings.categories, ['Cuir', 'Métal']);
+  assert.deepEqual(result.settings.suppliers, ['Atelier Nord', 'Forge']);
+  assert.deepEqual(
+    result.settings.fields.map((f) => f.key),
+    ['taille'],
+  );
+
+  const list = await store.listEntries(db, 'user1');
+  assert.equal(list.length, 3);
+  assert.equal(new Set(list.map((e) => e.id)).size, 3);
+  assert.ok(list.some((e) => e.id === 'e1' && e.reference === 'REF-1'));
+});
+
+test('export : format versionné avec réglages et références', async () => {
+  const db = fixture();
+  await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  const doc = await store.exportReferences(db, 'user1', new Date(LATER));
+  assert.equal(doc.format, 'soralink_references');
+  assert.equal(doc.version, '1.0');
+  assert.equal(doc.exportedAt, LATER);
+  assert.equal(doc.entries.length, 1);
+  assert.equal(doc.entries[0].reference, 'REF-1');
+  const reimport = model.referenceActionSchema.safeParse({ action: 'import', document: doc });
+  assert.equal(reimport.success, true);
+});
+
+test('token QR : stable, aléatoire, accès seulement par token valide', async () => {
+  const db = fixture();
+  const token = await store.ensureAccessToken(db, 'user1', NOW);
+  assert.match(token, /^[a-f0-9]{64}$/);
+  assert.equal(await store.ensureAccessToken(db, 'user1', LATER), token);
+  assert.notEqual(await store.ensureAccessToken(db, 'user2', NOW), token);
+
+  await store.createEntry(db, 'user1', entry(), NOW, 'e1');
+  await store.createEntry(db, 'user2', entry({ reference: 'AUTRE' }), NOW, 'e2');
+  const doc = await store.referencesByToken(db, token);
+  assert.deepEqual(
+    doc.entries.map((e) => e.reference),
+    ['REF-1'],
+  );
+
+  assert.equal(await store.referencesByToken(db, 'abc'), null);
+  assert.equal(await store.referencesByToken(db, '0'.repeat(64)), null);
+});
