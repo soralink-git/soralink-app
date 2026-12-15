@@ -101,18 +101,23 @@ test('listes : doublons ignorés sans casse, limite de 60 noms', () => {
 
 test('fusion : garde l’ordre existant et ajoute sans doublon', () => {
   const merged = model.mergeSettings(
-    { categories: ['Cuir'], suppliers: ['A'], fields: [{ key: 'couleur', label: 'Couleur' }] },
+    {
+      categories: ['Cuir'],
+      suppliers: [{ name: 'A', zone: 'Nord', active: true }],
+      fields: [{ key: 'couleur', label: 'Couleur', type: 'text' }],
+      templates: [],
+    },
     {
       categories: ['tissu', 'CUIR', 'Métal'],
-      suppliers: [],
+      suppliers: [{ name: 'a', zone: '', active: true }],
       fields: [
-        { key: 'couleur', label: 'Autre' },
-        { key: 'poids', label: 'Poids' },
+        { key: 'couleur', label: 'Autre', type: 'text' },
+        { key: 'poids', label: 'Poids', type: 'number' },
       ],
     },
   );
   assert.deepEqual(merged.categories, ['Cuir', 'tissu', 'Métal']);
-  assert.deepEqual(merged.suppliers, ['A']);
+  assert.deepEqual(merged.suppliers, [{ name: 'A', zone: 'Nord', active: true }]);
   assert.deepEqual(
     merged.fields.map((f) => f.key),
     ['couleur', 'poids'],
@@ -126,8 +131,12 @@ test('CRUD : création, mise à jour, suppression et listes', async () => {
   assert.equal(created.id, 'e1');
   assert.equal(created.created, NOW);
   const settings = await store.readSettings(db, 'user1');
-  assert.deepEqual(settings.categories, ['Cuir']);
-  assert.deepEqual(settings.suppliers, ['Atelier Nord']);
+  const catalog = model.catalogSettings();
+  assert.deepEqual(settings.categories, [...catalog.categories, 'Cuir']);
+  assert.deepEqual(
+    settings.suppliers.map((s) => s.name),
+    [...catalog.suppliers.map((s) => s.name), 'Atelier Nord'],
+  );
 
   const updated = await store.updateEntry(db, 'user1', 'e1', entry({ label: 'Sac XL' }), LATER);
   assert.equal(updated.label, 'Sac XL');
@@ -160,11 +169,16 @@ test('réglages : une catégorie utilisée ne peut pas être retirée', async ()
   const saved = await store.saveSettings(
     db,
     'user1',
-    { categories: ['Tissu'], suppliers: [], fields: [{ key: 'couleur', label: 'Couleur' }] },
+    {
+      categories: ['Tissu'],
+      suppliers: [],
+      fields: [{ key: 'couleur', label: 'Couleur', type: 'text' }],
+      templates: [],
+    },
     LATER,
   );
   assert.deepEqual(saved.categories, ['Tissu', 'Cuir']);
-  assert.deepEqual(saved.suppliers, ['Atelier Nord']);
+  assert.deepEqual(saved.suppliers, [{ name: 'Atelier Nord', zone: '', active: true }]);
   assert.deepEqual(await store.readSettings(db, 'user1'), saved);
 });
 
@@ -210,17 +224,53 @@ test('import : nouveaux ids, fusion des réglages, sans écraser l’existant', 
     LATER,
   );
   assert.equal(result.imported, 2);
-  assert.deepEqual(result.settings.categories, ['Cuir', 'Métal']);
-  assert.deepEqual(result.settings.suppliers, ['Atelier Nord', 'Forge']);
-  assert.deepEqual(
-    result.settings.fields.map((f) => f.key),
-    ['taille'],
-  );
+  assert.equal(result.skipped, 0);
+  const catalog = model.catalogSettings();
+  assert.deepEqual(result.settings.categories, [...catalog.categories, 'Cuir', 'Métal']);
+  assert.ok(result.settings.suppliers.some((s) => s.name === 'Forge'));
+  // Champs inconnus des données : créés à partir de leur clé.
+  const keys = result.settings.fields.map((f) => f.key);
+  assert.ok(keys.includes('taille') && keys.includes('couleur') && keys.includes('poids'));
+  assert.equal(result.settings.fields.find((f) => f.key === 'poids').type, 'number');
 
   const list = await store.listEntries(db, 'user1');
   assert.equal(list.length, 3);
   assert.equal(new Set(list.map((e) => e.id)).size, 3);
   assert.ok(list.some((e) => e.id === 'e1' && e.reference === 'REF-1'));
+});
+
+test('import : lignes « à vérifier » écartées sauf confirmation', async () => {
+  const db = fixture();
+  const doc = {
+    entries: [
+      entry({ reference: 'OK-1' }),
+      { ...entry({ reference: 'DOUTE-1' }), validation_status: 'to_review' },
+    ],
+  };
+  const first = await store.importReferences(db, 'user1', doc, NOW);
+  assert.equal(first.imported, 1);
+  assert.equal(first.skipped, 1);
+  assert.deepEqual(
+    (await store.listEntries(db, 'user1')).map((e) => e.reference),
+    ['OK-1'],
+  );
+  const second = await store.importReferences(db, 'user1', doc, LATER, true);
+  assert.equal(second.imported, 2);
+  assert.equal(second.skipped, 0);
+});
+
+test('catalogue : compte neuf et ajout sans écraser, fournisseurs à vérifier exclus', async () => {
+  const db = fixture();
+  const fresh = await store.readSettings(db, 'user1');
+  assert.ok(fresh.templates.some((t) => t.id === 'facture-eau'));
+  assert.ok(!fresh.suppliers.some((s) => s.name === 'LYDEC'));
+  const custom = { ...fresh, templates: [], categories: ['Maison'] };
+  await store.saveSettings(db, 'user1', custom, NOW);
+  const added = await store.addCatalog(db, 'user1', LATER);
+  assert.deepEqual(added.categories, ['Maison', ...fresh.categories]);
+  assert.equal(added.templates.length, fresh.templates.length);
+  assert.ok(added.suppliers.some((s) => s.name === 'RADEEF'));
+  assert.ok(!added.suppliers.some((s) => s.name === 'Jawal'));
 });
 
 test('export : format versionné avec réglages et références', async () => {
@@ -272,7 +322,8 @@ test('lien privé : vue sans identifiants ni horodatages', async () => {
     {
       categories: ['Pompes'],
       suppliers: [],
-      fields: [{ key: 'serie', label: 'Série' }],
+      fields: [{ key: 'serie', label: 'Série', type: 'text' }],
+      templates: [],
     },
     NOW,
   );
@@ -291,7 +342,7 @@ test('lien privé : vue sans identifiants ni horodatages', async () => {
   const token = await store.ensureAccessToken(db, owner, NOW);
   const document = await store.referencesByToken(db, token);
   const view = JSON.parse(JSON.stringify(model.privateReferenceView(document)));
-  assert.deepEqual(view.fields, [{ key: 'serie', label: 'Série' }]);
+  assert.deepEqual(view.fields, [{ key: 'serie', label: 'Série', type: 'text' }]);
   assert.deepEqual(view.entries, [
     { category: 'Pompes', supplier: '', reference: 'P-1', label: 'Pompe', data: { serie: 'S-9' } },
   ]);

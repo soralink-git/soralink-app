@@ -1,6 +1,7 @@
 import { inputErrorResponse, readValidatedJSON } from '../../lib/api-validation';
 import { REFERENCE_IMPORT_BYTES, referenceActionSchema } from '../../lib/references/model';
 import {
+  addCatalog,
   createEntry,
   deleteEntry,
   ensureAccessToken,
@@ -62,8 +63,12 @@ export async function POST(req: Request) {
       case 'deleteEntry':
         await deleteEntry(database, owner, body.id);
         return json({ ok: true });
+      case 'addCatalog':
+        return json({ settings: await addCatalog(database, owner, now) });
       case 'import':
-        return json(await importReferences(database, owner, body.document, now));
+        return json(
+          await importReferences(database, owner, body.document, now, body.acceptToReview),
+        );
     }
   } catch (error) {
     const invalid = inputErrorResponse(error);

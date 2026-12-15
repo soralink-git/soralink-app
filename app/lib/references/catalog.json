@@ -1,0 +1,98 @@
+{
+  "fields": [
+    { "key": "numero_contrat", "label": "Numéro de contrat", "type": "text" },
+    { "key": "numero_compteur", "label": "Numéro de compteur", "type": "text" },
+    { "key": "periode", "label": "Période", "type": "text" },
+    { "key": "date_echeance", "label": "Date d'échéance", "type": "date" },
+    { "key": "montant", "label": "Montant", "type": "number" },
+    { "key": "notes", "label": "Notes", "type": "long" }
+  ],
+  "templates": [
+    {
+      "id": "facture-electricite",
+      "name": "Facture d'électricité",
+      "category": "Électricité",
+      "supplier": "",
+      "fields": [
+        { "key": "numero_contrat", "required": true },
+        { "key": "numero_compteur", "required": true },
+        { "key": "periode", "required": false },
+        { "key": "montant", "required": false },
+        { "key": "date_echeance", "required": false }
+      ]
+    },
+    {
+      "id": "facture-eau",
+      "name": "Facture d'eau",
+      "category": "Eau",
+      "supplier": "",
+      "fields": [
+        { "key": "numero_contrat", "required": true },
+        { "key": "numero_compteur", "required": true },
+        { "key": "periode", "required": false },
+        { "key": "montant", "required": false },
+        { "key": "date_echeance", "required": false }
+      ]
+    },
+    {
+      "id": "abonnement-telecom",
+      "name": "Abonnement téléphonie et internet",
+      "category": "Télécom",
+      "supplier": "",
+      "fields": [
+        { "key": "numero_contrat", "required": true },
+        { "key": "periode", "required": false },
+        { "key": "montant", "required": false },
+        { "key": "date_echeance", "required": false }
+      ]
+    }
+  ],
+  "suppliers": [
+    { "name": "RADEEF", "status": "verified" },
+    { "name": "RADEEMA", "status": "verified" },
+    { "name": "RADEEM", "status": "verified" },
+    { "name": "RAK", "status": "verified" },
+    { "name": "RADEEJ", "status": "verified" },
+    { "name": "RADEES", "status": "verified" },
+    { "name": "RAMSA", "status": "verified" },
+    { "name": "RADEEL", "status": "verified" },
+    { "name": "RADEET", "status": "verified" },
+    { "name": "RADEEC", "status": "verified" },
+    { "name": "RADEETA", "status": "verified" },
+    { "name": "Win (inwi)", "status": "verified" },
+    { "name": "YOXO (Orange)", "status": "verified" },
+    { "name": "iNJOY (Maroc Telecom)", "status": "verified" },
+    {
+      "name": "RADEEO",
+      "status": "to_verify",
+      "note": "Absorbée par la SRM Oriental le 15 nov. 2024."
+    },
+    {
+      "name": "LYDEC",
+      "status": "to_verify",
+      "note": "Délégataire en transfert vers une SRM (loi 83-21)."
+    },
+    {
+      "name": "REDAL",
+      "status": "to_verify",
+      "note": "Délégataire en transfert vers une SRM (loi 83-21)."
+    },
+    {
+      "name": "AMENDIS",
+      "status": "to_verify",
+      "note": "Délégataire en transfert vers une SRM (loi 83-21)."
+    },
+    {
+      "name": "CNSS",
+      "status": "to_verify",
+      "note": "Portail Damancom : statut de fournisseur à confirmer."
+    },
+    { "name": "RADEJ", "status": "to_verify", "note": "Sigle non confirmé." },
+    {
+      "name": "RADEM",
+      "status": "to_verify",
+      "note": "Sigle non confirmé ; la régie vérifiée est RADEEM."
+    },
+    { "name": "Jawal", "status": "to_verify", "note": "Non confirmé." }
+  ]
+}

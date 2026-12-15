@@ -79,6 +79,32 @@
   min-width: 0;
 }
 
+.reference-add select {
+  max-width: 9rem;
+}
+
+.reference-chip[data-inactive] {
+  opacity: 0.6;
+}
+
+.reference-chip button.reference-chip-text {
+  min-width: 0;
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.reference-template-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.reference-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .reference-toolbar {
   display: flex;
   flex-wrap: wrap;
