@@ -116,6 +116,37 @@ export function mergeSettings(
   return { categories, suppliers, fields };
 }
 
+// Clé stable d'un champ, dérivée du libellé et unique parmi les clés existantes.
+export function fieldKeyFor(label: string, taken: string[]) {
+  const base = label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const root = (/^[a-z]/.test(base) ? base : 'champ_' + base).replace(/_+$/, '').slice(0, 30);
+  let key = root;
+  for (let n = 2; taken.includes(key); n++) key = `${root}_${n}`;
+  return key;
+}
+
+// Vue du lien privé : seuls les champs utiles au lecteur, sans identifiants ni horodatages.
+export function privateReferenceView(document: {
+  settings: ReferenceSettings;
+  entries: Array<Pick<StoredEntry, 'category' | 'supplier' | 'reference' | 'label' | 'data'>>;
+}) {
+  return {
+    fields: document.settings.fields,
+    entries: document.entries.map(({ category, supplier, reference, label, data }) => ({
+      category,
+      supplier,
+      reference,
+      label,
+      data,
+    })),
+  };
+}
+
 export function entryNames(entries: ReferenceEntry[]) {
   return {
     categories: entries.map((e) => e.category).filter(Boolean),
