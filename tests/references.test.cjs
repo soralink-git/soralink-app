@@ -254,3 +254,46 @@ test('token QR : stable, aléatoire, accès seulement par token valide', async (
   assert.equal(await store.referencesByToken(db, 'abc'), null);
   assert.equal(await store.referencesByToken(db, '0'.repeat(64)), null);
 });
+
+test('clé de champ : slug unique et sûr depuis le libellé', () => {
+  assert.equal(model.fieldKeyFor('Numéro de série', []), 'numero_de_serie');
+  assert.equal(model.fieldKeyFor('Numéro de série', ['numero_de_serie']), 'numero_de_serie_2');
+  assert.equal(model.fieldKeyFor('2e voie', []), 'champ_2e_voie');
+  assert.equal(model.fieldKeyFor('مرجع', []), 'champ');
+  assert.ok(model.fieldKeyFor('x'.repeat(200), []).length <= 30);
+});
+
+test('lien privé : vue sans identifiants ni horodatages', async () => {
+  const db = fixture();
+  const owner = 'owner-a';
+  await store.saveSettings(
+    db,
+    owner,
+    {
+      categories: ['Pompes'],
+      suppliers: [],
+      fields: [{ key: 'serie', label: 'Série' }],
+    },
+    NOW,
+  );
+  await store.createEntry(
+    db,
+    owner,
+    {
+      category: 'Pompes',
+      supplier: '',
+      reference: 'P-1',
+      label: 'Pompe',
+      data: { serie: 'S-9' },
+    },
+    NOW,
+  );
+  const token = await store.ensureAccessToken(db, owner, NOW);
+  const document = await store.referencesByToken(db, token);
+  const view = JSON.parse(JSON.stringify(model.privateReferenceView(document)));
+  assert.deepEqual(view.fields, [{ key: 'serie', label: 'Série' }]);
+  assert.deepEqual(view.entries, [
+    { category: 'Pompes', supplier: '', reference: 'P-1', label: 'Pompe', data: { serie: 'S-9' } },
+  ]);
+  assert.equal(JSON.stringify(view).includes(owner), false);
+});
