@@ -6,15 +6,20 @@ import {
 import {
   archiveOrDeleteContract,
   associateClientAccount,
+  commitCatalogImport,
   commitJsonImport,
   createClientDossier,
   ensureClientQr,
   exportClientReferencesJson,
+  exportProviderCatalogJson,
   getClientDossierDetail,
   getTaxonomy,
+  listCatalogImports,
   listClientsForAdmin,
+  previewCatalogImport,
   previewJsonImport,
   revokeClientQr,
+  toggleProviderFavorite,
   updateClientDossier,
   upsertCategory,
   upsertContract,
@@ -61,8 +66,27 @@ export async function GET(req: Request) {
       return json({ ...detail, taxonomy });
     }
 
+    if (query.view === 'catalog_export') {
+      const catalog = await exportProviderCatalogJson(database);
+      if (url.searchParams.get('download') === '1') {
+        return new Response(JSON.stringify(catalog, null, 2), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="soralink-catalogue-fournisseurs.json"',
+            'Cache-Control': 'no-store',
+          },
+        });
+      }
+      return json(catalog);
+    }
+
     if (query.view === 'taxonomy') {
-      return json({ taxonomy: await getTaxonomy(database, true) });
+      const [taxonomy, catalogImports] = await Promise.all([
+        getTaxonomy(database, true),
+        listCatalogImports(database, 20),
+      ]);
+      return json({ taxonomy, catalogImports });
     }
 
     if (query.view === 'history') {
@@ -82,11 +106,12 @@ export async function GET(req: Request) {
       return json({ history: rows.results || [] });
     }
 
-    const [clients, taxonomy] = await Promise.all([
+    const [clients, taxonomy, catalogImports] = await Promise.all([
       listClientsForAdmin(database, query.search, query.includeArchived === '1'),
       getTaxonomy(database, true),
+      listCatalogImports(database, 20),
     ]);
-    return json({ clients, taxonomy });
+    return json({ clients, taxonomy, catalogImports });
   } catch (error) {
     const invalid = inputErrorResponse(error);
     if (invalid) return invalid;
@@ -165,6 +190,36 @@ export async function POST(req: Request) {
           .bind(body.isActive ? 1 : 0, new Date().toISOString(), body.id)
           .run();
         return json({ ok: true });
+      }
+      case 'toggle_provider_favorite': {
+        const provider = await toggleProviderFavorite(database, body.id, body.isFavorite);
+        return json({ ok: true, provider });
+      }
+      case 'preview_catalog_import': {
+        const preview = await previewCatalogImport(database, { entries: body.entries });
+        return json({ ok: true, preview });
+      }
+      case 'commit_catalog_import': {
+        const report = await commitCatalogImport(
+          database,
+          {
+            source: body.source,
+            filename: body.filename,
+            fileFormat: body.fileFormat,
+            createUnknownCategories: body.createUnknownCategories,
+            updateExisting: body.updateExisting,
+            markMissingInactive: body.markMissingInactive,
+            entries: body.verifiedAt
+              ? body.entries.map((entry) => ({
+                  ...entry,
+                  verified_at: entry.verified_at || body.verifiedAt,
+                }))
+              : body.entries,
+          },
+          actor,
+        );
+        await log(user.email, 'ref_commit_catalog', `${body.source}:${body.filename}`);
+        return json(report);
       }
       case 'upsert_contract_type': {
         const contractType = await upsertContractType(database, body);

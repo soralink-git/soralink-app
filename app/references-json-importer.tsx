@@ -1,6 +1,7 @@
 'use client';
 import { AlertTriangle, CheckCircle2, Copy, FileJson, FileUp, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import type { TaxonomyData } from './references-admin-taxonomy';
 import type { ImportPreviewReport, SoraLinkReferenceRecord } from './lib/references-types';
 
 const GEMINI_PROMPT_TEMPLATE = `Tu es un assistant d'extraction stricte de références de facturation pour SoraLink.
@@ -34,12 +35,14 @@ Règle absolue : n'invente jamais une valeur absente. Signale les valeurs douteu
 
 export default function ReferencesJsonImporter({
   clientId,
+  taxonomy,
   ar,
   busy,
   onAction,
   onImported,
 }: {
   clientId: string;
+  taxonomy?: TaxonomyData;
   ar: boolean;
   busy: boolean;
   onAction: (body: Record<string, unknown>) => Promise<any>;
@@ -340,7 +343,9 @@ export default function ReferencesJsonImporter({
                         <span className="badge">{t('Nouvelle catégorie', 'تصنيف جديد')}</span>
                       )}
                       {item.willCreateProvider && (
-                        <span className="badge">{t('Nouveau fournisseur', 'مزود جديد')}</span>
+                        <span className="badge">
+                          {t('Nouveau fournisseur (hors RIAD)', 'مزود جديد (خارج RIAD)')}
+                        </span>
                       )}
                       {isDup && (
                         <span className="badge ref-badge-warn">
@@ -374,6 +379,23 @@ export default function ReferencesJsonImporter({
 
                   {!excluded && (
                     <>
+                      {item.providerSuggestions?.length > 0 && (
+                        <div className="ref-quick-providers">
+                          <span className="hint">{t('Suggestions :', 'اقتراحات:')}</span>
+                          {item.providerSuggestions.map((sug) => (
+                            <button
+                              key={sug.id}
+                              type="button"
+                              className="chip"
+                              onClick={() => updateRecord(idx, { provider: sug.name })}
+                            >
+                              {sug.name}
+                              {sug.catalog_source === 'riad_m2t' ? ' [RIAD]' : ''}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
                       <div className="form-grid">
                         <label className="field">
                           {t('Catégorie', 'التصنيف')}
@@ -389,6 +411,39 @@ export default function ReferencesJsonImporter({
                             onChange={(e) => updateRecord(idx, { provider: e.target.value })}
                           />
                         </label>
+                        {taxonomy && taxonomy.providers.length > 0 && (
+                          <label className="field">
+                            {t('Associer au catalogue RIAD / existant', 'ربط بمزود من الكتالوج')}
+                            <select
+                              value={
+                                taxonomy.providers.find(
+                                  (p) =>
+                                    p.name.toLowerCase() ===
+                                    (rec.provider || '').trim().toLowerCase(),
+                                )?.id || ''
+                              }
+                              onChange={(e) => {
+                                const found = taxonomy.providers.find(
+                                  (p) => p.id === e.target.value,
+                                );
+                                if (found) updateRecord(idx, { provider: found.name });
+                              }}
+                            >
+                              <option value="">
+                                {t('Conserver le nom saisi', 'الاحتفاظ بالاسم المدخل')}
+                              </option>
+                              {taxonomy.providers
+                                .filter((p) => p.is_active)
+                                .sort((a, b) => a.name.localeCompare(b.name, ar ? 'ar' : 'fr'))
+                                .map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.name}
+                                    {p.catalog_source === 'riad_m2t' ? ' [RIAD]' : ''}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                        )}
                         <label className="field">
                           {t('Intitulé du contrat', 'اسم العقد')}
                           <input
@@ -411,6 +466,23 @@ export default function ReferencesJsonImporter({
                           </select>
                         </label>
                       </div>
+
+                      {item.providerSuggestions?.length > 0 && (
+                        <div className="ref-quick-providers">
+                          <span className="hint">{t('Suggestions :', 'اقتراحات:')}</span>
+                          {item.providerSuggestions.map((sug) => (
+                            <button
+                              key={sug.id}
+                              type="button"
+                              className="chip"
+                              onClick={() => updateRecord(idx, { provider: sug.name })}
+                            >
+                              {sug.name}
+                              {sug.catalog_source === 'riad_m2t' ? ' [RIAD]' : ''}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       <div className="form-grid">
                         {Object.entries(rec.fields).map(([key, val]) => {

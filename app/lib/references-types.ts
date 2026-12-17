@@ -75,16 +75,90 @@ export interface RefCategory {
   updated: string;
 }
 
+export const REF_CATALOG_SOURCES = ['riad_m2t', 'manual', 'custom', 'json_import'] as const;
+export type RefCatalogSource = (typeof REF_CATALOG_SOURCES)[number];
+
+export const REF_CATALOG_SOURCE_LABELS: Record<RefCatalogSource, [string, string]> = {
+  riad_m2t: ['RIAD M2T (officiel)', 'RIAD M2T (رسمي)'],
+  manual: ['Saisie manuelle', 'إدخال يدوي'],
+  custom: ['Hors RIAD / Personnalisé', 'مخصص / خارج RIAD'],
+  json_import: ['Import JSON', 'استيراد JSON'],
+};
+
+export interface ProviderFieldTemplate {
+  field_key: string;
+  label_fr: string;
+  label_ar?: string;
+  field_type: RefFieldType;
+  is_required?: boolean;
+}
+
 export interface RefProvider {
   id: string;
   category_id: string | null;
   slug: string;
   name: string;
+  subcategory: string;
+  service_type: string;
+  logo_url: string;
+  fields_template_json: string;
+  catalog_source: RefCatalogSource;
+  verified_at: string | null;
+  is_favorite: number;
+  last_used_at: string | null;
+  usage_count: number;
+  external_code: string;
   country_code: string;
   website: string;
   is_active: number;
   created: string;
   updated: string;
+}
+
+export interface RefCatalogImportRecord {
+  id: string;
+  source: RefCatalogSource;
+  filename: string;
+  file_format: 'xlsx' | 'csv' | 'json';
+  total_rows: number;
+  created_count: number;
+  updated_count: number;
+  skipped_count: number;
+  actor_id: string;
+  created: string;
+}
+
+export interface CatalogImportEntry {
+  external_code?: string;
+  name: string;
+  category?: string;
+  subcategory?: string;
+  service_type?: string;
+  logo_url?: string;
+  website?: string;
+  is_active?: boolean;
+  verified_at?: string;
+  fields_template: ProviderFieldTemplate[];
+}
+
+export interface CatalogImportPreviewItem {
+  index: number;
+  entry: CatalogImportEntry;
+  status: 'new' | 'update' | 'duplicate_in_file';
+  matchedProviderId: string | null;
+  matchedProviderName: string | null;
+  matchedCategoryId: string | null;
+  willCreateCategory: boolean;
+  duplicateOfIndex: number | null;
+}
+
+export interface CatalogImportPreviewReport {
+  totalRows: number;
+  newCount: number;
+  updateCount: number;
+  duplicatesInFileCount: number;
+  newCategories: string[];
+  items: CatalogImportPreviewItem[];
 }
 
 export interface RefContractType {
@@ -185,6 +259,7 @@ export interface ImportPreviewRecord {
   matchedProviderName: string;
   willCreateProvider: boolean;
   unknownFields: Array<{ key: string; label: string }>;
+  providerSuggestions: Array<{ id: string; name: string; catalog_source: RefCatalogSource }>;
   missingFields: string[];
   uncertainFields: string[];
   duplicateContractId: string | null;
@@ -308,4 +383,44 @@ export function humanizeFieldKey(key: string): string {
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .trim();
+}
+
+export function parseFieldsTemplate(raw: unknown): ProviderFieldTemplate[] {
+  if (!raw) return [];
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return [];
+    const out: ProviderFieldTemplate[] = [];
+    const validTypes = new Set<string>(REF_FIELD_TYPES);
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const rawKey = String(obj.field_key || obj.key || obj.label_fr || obj.label || '').trim();
+      const labelFr = String(obj.label_fr || obj.label || humanizeFieldKey(rawKey)).trim();
+      if (!rawKey && !labelFr) continue;
+      const key = normalizeFieldKey(rawKey || labelFr);
+      const rawType = String(obj.field_type || obj.type || 'text').trim();
+      out.push({
+        field_key: key,
+        label_fr: labelFr || humanizeFieldKey(key),
+        label_ar: obj.label_ar ? String(obj.label_ar).trim() : '',
+        field_type: validTypes.has(rawType) ? (rawType as RefFieldType) : 'text',
+        is_required: Boolean(obj.is_required ?? obj.required),
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function isSafeLogoUrl(raw: unknown): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^\/api\/upload\?key=[a-f0-9-]{36}$/i.test(val) || val.startsWith('/assets/')) return val;
+  try {
+    const u = new URL(val);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return u.href;
+  } catch {}
+  return '';
 }

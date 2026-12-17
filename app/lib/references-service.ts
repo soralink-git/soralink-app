@@ -5,12 +5,20 @@ import {
   computeContractFingerprint,
   detectUncertainFields,
   humanizeFieldKey,
+  isSafeLogoUrl,
   normalizeFieldKey,
   normalizePhoneValue,
   normalizeSlug,
+  parseFieldsTemplate,
   parseJsonRecord,
+  type CatalogImportEntry,
+  type CatalogImportPreviewItem,
+  type CatalogImportPreviewReport,
   type ImportPreviewRecord,
   type ImportPreviewReport,
+  type ProviderFieldTemplate,
+  type RefCatalogImportRecord,
+  type RefCatalogSource,
   type RefCategory,
   type RefClient,
   type RefClientType,
@@ -552,6 +560,14 @@ export async function upsertProvider(
     id?: string | null;
     categoryId?: string | null;
     name: string;
+    subcategory?: string;
+    serviceType?: string;
+    logoUrl?: string;
+    fieldsTemplate?: ProviderFieldTemplate[];
+    catalogSource?: RefCatalogSource;
+    verifiedAt?: string | null;
+    externalCode?: string;
+    isFavorite?: boolean;
     countryCode?: string;
     website?: string;
     isActive?: boolean;
@@ -560,16 +576,50 @@ export async function upsertProvider(
   const now = new Date().toISOString();
   const baseSlug = normalizeSlug(input.name) || 'fournisseur';
   if (input.id) {
+    const current = await database
+      .prepare('SELECT * FROM ref_providers WHERE id=?')
+      .bind(input.id)
+      .first<RefProvider>();
+    if (!current) throw new ApiInputError('Fournisseur introuvable.', 404);
+
+    const safeLogo =
+      input.logoUrl !== undefined ? isSafeLogoUrl(input.logoUrl) : current.logo_url || '';
+    const templateJson =
+      input.fieldsTemplate !== undefined
+        ? JSON.stringify(parseFieldsTemplate(input.fieldsTemplate))
+        : current.fields_template_json || '[]';
+    const catalogSource = input.catalogSource ?? current.catalog_source ?? 'manual';
+    const verifiedAt =
+      input.verifiedAt !== undefined
+        ? input.verifiedAt || null
+        : catalogSource === 'riad_m2t' && !current.verified_at
+          ? now
+          : current.verified_at;
+
     await database
       .prepare(
-        'UPDATE ref_providers SET category_id=?, name=?, country_code=?, website=?, is_active=?, updated=? WHERE id=?',
+        `UPDATE ref_providers
+         SET category_id=?, name=?, subcategory=?, service_type=?, logo_url=?,
+             fields_template_json=?, catalog_source=?, verified_at=?, external_code=?,
+             is_favorite=?, country_code=?, website=?, is_active=?, updated=?
+         WHERE id=?`,
       )
       .bind(
-        input.categoryId || null,
+        input.categoryId !== undefined ? input.categoryId || null : current.category_id,
         input.name.trim(),
-        (input.countryCode || 'MA').trim(),
-        (input.website || '').trim(),
-        input.isActive === false ? 0 : 1,
+        input.subcategory !== undefined ? input.subcategory.trim() : current.subcategory || '',
+        input.serviceType !== undefined ? input.serviceType.trim() : current.service_type || '',
+        safeLogo,
+        templateJson,
+        catalogSource,
+        verifiedAt,
+        input.externalCode !== undefined ? input.externalCode.trim() : current.external_code || '',
+        input.isFavorite !== undefined ? (input.isFavorite ? 1 : 0) : current.is_favorite,
+        input.countryCode !== undefined
+          ? (input.countryCode || 'MA').trim()
+          : current.country_code || 'MA',
+        input.website !== undefined ? input.website.trim() : current.website || '',
+        input.isActive !== undefined ? (input.isActive ? 1 : 0) : current.is_active,
         now,
         input.id,
       )
@@ -579,21 +629,41 @@ export async function upsertProvider(
       .bind(input.id)
       .first<RefProvider>();
   }
+
   const existingSlug = await database
     .prepare('SELECT id FROM ref_providers WHERE slug=?')
     .bind(baseSlug)
     .first();
   const id = crypto.randomUUID();
   const slug = existingSlug ? `${baseSlug}-${id.slice(0, 6)}` : baseSlug;
+  const catalogSource: RefCatalogSource = input.catalogSource || 'manual';
+  const verifiedAt = input.verifiedAt ?? (catalogSource === 'riad_m2t' ? now : null);
+  const templateJson = JSON.stringify(parseFieldsTemplate(input.fieldsTemplate || []));
+  const safeLogo = isSafeLogoUrl(input.logoUrl || '');
+
   await database
     .prepare(
-      'INSERT INTO ref_providers(id,category_id,slug,name,country_code,website,is_active,created,updated) VALUES(?,?,?,?,?,?,?,?,?)',
+      `INSERT INTO ref_providers(
+        id,category_id,slug,name,subcategory,service_type,logo_url,
+        fields_template_json,catalog_source,verified_at,is_favorite,
+        last_used_at,usage_count,external_code,country_code,website,is_active,created,updated
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .bind(
       id,
       input.categoryId || null,
       slug,
       input.name.trim(),
+      (input.subcategory || '').trim(),
+      (input.serviceType || '').trim(),
+      safeLogo,
+      templateJson,
+      catalogSource,
+      verifiedAt,
+      input.isFavorite ? 1 : 0,
+      null,
+      0,
+      (input.externalCode || '').trim(),
       (input.countryCode || 'MA').trim(),
       (input.website || '').trim(),
       input.isActive === false ? 0 : 1,
@@ -602,6 +672,289 @@ export async function upsertProvider(
     )
     .run();
   return database.prepare('SELECT * FROM ref_providers WHERE id=?').bind(id).first<RefProvider>();
+}
+
+export async function toggleProviderFavorite(
+  database: D1Database,
+  providerId: string,
+  isFavorite: boolean,
+) {
+  const existing = await database
+    .prepare('SELECT id FROM ref_providers WHERE id=?')
+    .bind(providerId)
+    .first<{ id: string }>();
+  if (!existing) throw new ApiInputError('Fournisseur introuvable.', 404);
+  await database
+    .prepare('UPDATE ref_providers SET is_favorite=?, updated=? WHERE id=?')
+    .bind(isFavorite ? 1 : 0, new Date().toISOString(), providerId)
+    .run();
+  return database
+    .prepare('SELECT * FROM ref_providers WHERE id=?')
+    .bind(providerId)
+    .first<RefProvider>();
+}
+
+export async function touchProviderUsage(
+  database: D1Database,
+  providerId: string | null | undefined,
+) {
+  if (!providerId) return;
+  await database
+    .prepare(
+      'UPDATE ref_providers SET usage_count = COALESCE(usage_count, 0) + 1, last_used_at = ? WHERE id = ?',
+    )
+    .bind(new Date().toISOString(), providerId)
+    .run();
+}
+
+export async function listCatalogImports(database: D1Database, limit = 20) {
+  const rows = await database
+    .prepare('SELECT * FROM ref_catalog_imports ORDER BY created DESC LIMIT ?')
+    .bind(Math.min(Math.max(limit, 1), 100))
+    .all<RefCatalogImportRecord>();
+  return rows.results || [];
+}
+
+function matchCatalogProvider(entry: CatalogImportEntry, providers: RefProvider[]) {
+  const extCode = (entry.external_code || '').trim().toLowerCase();
+  const entrySlug = normalizeSlug(entry.name);
+  const entryName = entry.name.trim().toLowerCase();
+  return providers.find(
+    (p) =>
+      (extCode && p.external_code && p.external_code.trim().toLowerCase() === extCode) ||
+      p.slug === entrySlug ||
+      p.name.trim().toLowerCase() === entryName,
+  );
+}
+
+function matchCatalogCategory(categoryLabel: string | undefined, categories: RefCategory[]) {
+  const label = (categoryLabel || '').trim();
+  if (!label) return undefined;
+  const slug = normalizeSlug(label);
+  const lower = label.toLowerCase();
+  return categories.find(
+    (c) =>
+      c.slug === slug ||
+      normalizeSlug(c.name_fr) === slug ||
+      c.name_fr.toLowerCase() === lower ||
+      (c.name_ar && c.name_ar === label),
+  );
+}
+
+export async function previewCatalogImport(
+  database: D1Database,
+  input: { entries: CatalogImportEntry[] },
+): Promise<CatalogImportPreviewReport> {
+  const taxonomy = await getTaxonomy(database, true);
+  const seenKeys = new Map<string, number>();
+  const newCategoriesSet = new Set<string>();
+  const items: CatalogImportPreviewItem[] = [];
+
+  for (let index = 0; index < input.entries.length; index++) {
+    const entry = input.entries[index];
+    const dedupKey = (entry.external_code || '').trim().toLowerCase() || normalizeSlug(entry.name);
+    const duplicateOfIndex = seenKeys.has(dedupKey) ? seenKeys.get(dedupKey)! : null;
+    if (duplicateOfIndex === null) seenKeys.set(dedupKey, index);
+
+    const matchedCat = matchCatalogCategory(entry.category, taxonomy.categories);
+    if (entry.category && entry.category.trim() && !matchedCat) {
+      newCategoriesSet.add(entry.category.trim());
+    }
+
+    const matchedProv = matchCatalogProvider(entry, taxonomy.providers);
+    const status: CatalogImportPreviewItem['status'] =
+      duplicateOfIndex !== null ? 'duplicate_in_file' : matchedProv ? 'update' : 'new';
+
+    items.push({
+      index,
+      entry,
+      status,
+      matchedProviderId: matchedProv?.id || null,
+      matchedProviderName: matchedProv?.name || null,
+      matchedCategoryId: matchedCat?.id || null,
+      willCreateCategory: Boolean(entry.category && entry.category.trim() && !matchedCat),
+      duplicateOfIndex,
+    });
+  }
+
+  return {
+    totalRows: items.length,
+    newCount: items.filter((i) => i.status === 'new').length,
+    updateCount: items.filter((i) => i.status === 'update').length,
+    duplicatesInFileCount: items.filter((i) => i.status === 'duplicate_in_file').length,
+    newCategories: Array.from(newCategoriesSet),
+    items,
+  };
+}
+
+export async function commitCatalogImport(
+  database: D1Database,
+  input: {
+    source: RefCatalogSource;
+    filename: string;
+    fileFormat: 'xlsx' | 'csv' | 'json';
+    createUnknownCategories: boolean;
+    updateExisting: boolean;
+    markMissingInactive: boolean;
+    entries: CatalogImportEntry[];
+  },
+  actor: RefActor,
+) {
+  if (!referencesPermission(actor, 'admin_taxonomy')) {
+    throw new ApiInputError('Gestion du catalogue réservée à l’administrateur.', 403);
+  }
+  const preview = await previewCatalogImport(database, { entries: input.entries });
+  const taxonomy = await getTaxonomy(database, true);
+  const categoryByKey = new Map<string, string>();
+  for (const cat of taxonomy.categories) {
+    categoryByKey.set(cat.slug, cat.id);
+    categoryByKey.set(cat.name_fr.toLowerCase(), cat.id);
+  }
+
+  const now = new Date().toISOString();
+  let createdCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
+  let deactivatedCount = 0;
+  const createdCategories: string[] = [];
+  const touchedProviderIds = new Set<string>();
+
+  for (const item of preview.items) {
+    if (item.status === 'duplicate_in_file') {
+      skippedCount++;
+      continue;
+    }
+
+    let categoryId = item.matchedCategoryId;
+    const catName = (item.entry.category || '').trim();
+    if (!categoryId && catName) {
+      const catLookup = normalizeSlug(catName);
+      if (categoryByKey.has(catLookup)) {
+        categoryId = categoryByKey.get(catLookup)!;
+      } else if (input.createUnknownCategories) {
+        const createdCat = await upsertCategory(database, { nameFr: catName, isActive: true });
+        if (createdCat) {
+          categoryId = createdCat.id;
+          categoryByKey.set(createdCat.slug, createdCat.id);
+          categoryByKey.set(createdCat.name_fr.toLowerCase(), createdCat.id);
+          createdCategories.push(createdCat.name_fr);
+        }
+      }
+    }
+
+    if (item.matchedProviderId) {
+      touchedProviderIds.add(item.matchedProviderId);
+      if (!input.updateExisting) {
+        skippedCount++;
+        continue;
+      }
+      await upsertProvider(database, {
+        id: item.matchedProviderId,
+        categoryId,
+        name: item.entry.name,
+        subcategory: item.entry.subcategory || '',
+        serviceType: item.entry.service_type || '',
+        logoUrl: item.entry.logo_url || '',
+        fieldsTemplate: item.entry.fields_template || [],
+        catalogSource: input.source,
+        verifiedAt: item.entry.verified_at || now,
+        externalCode: item.entry.external_code || '',
+        website: item.entry.website || '',
+        isActive: item.entry.is_active !== false,
+      });
+      updatedCount++;
+    } else {
+      const createdProv = await upsertProvider(database, {
+        categoryId,
+        name: item.entry.name,
+        subcategory: item.entry.subcategory || '',
+        serviceType: item.entry.service_type || '',
+        logoUrl: item.entry.logo_url || '',
+        fieldsTemplate: item.entry.fields_template || [],
+        catalogSource: input.source,
+        verifiedAt: item.entry.verified_at || (input.source === 'riad_m2t' ? now : null),
+        externalCode: item.entry.external_code || '',
+        website: item.entry.website || '',
+        isActive: item.entry.is_active !== false,
+      });
+      if (createdProv) touchedProviderIds.add(createdProv.id);
+      createdCount++;
+    }
+  }
+
+  if (input.markMissingInactive) {
+    for (const existingProv of taxonomy.providers) {
+      if (
+        existingProv.catalog_source === input.source &&
+        existingProv.is_active === 1 &&
+        !touchedProviderIds.has(existingProv.id)
+      ) {
+        await database
+          .prepare('UPDATE ref_providers SET is_active=0, updated=? WHERE id=?')
+          .bind(now, existingProv.id)
+          .run();
+        deactivatedCount++;
+      }
+    }
+  }
+
+  const importId = crypto.randomUUID();
+  await database
+    .prepare(
+      `INSERT INTO ref_catalog_imports(
+        id,source,filename,file_format,total_rows,created_count,updated_count,skipped_count,actor_id,created
+      ) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+    )
+    .bind(
+      importId,
+      input.source,
+      input.filename.slice(0, 120) || 'catalogue',
+      input.fileFormat,
+      preview.totalRows,
+      createdCount,
+      updatedCount,
+      skippedCount,
+      actor.id,
+      now,
+    )
+    .run();
+
+  return {
+    ok: true,
+    importId,
+    createdCount,
+    updatedCount,
+    skippedCount,
+    deactivatedCount,
+    createdCategories,
+  };
+}
+
+export async function exportProviderCatalogJson(database: D1Database) {
+  const taxonomy = await getTaxonomy(database, true);
+  const categoryNameById = new Map(taxonomy.categories.map((c) => [c.id, c.name_fr]));
+  const hasRiadM2t = taxonomy.providers.some((p) => p.catalog_source === 'riad_m2t');
+
+  return {
+    format: 'soralink_provider_catalog' as const,
+    version: '1.0' as const,
+    exported_at: new Date().toISOString(),
+    riad_m2t_count: taxonomy.providers.filter((p) => p.catalog_source === 'riad_m2t').length,
+    verified_riad_import_present: hasRiadM2t,
+    providers: taxonomy.providers.map((p) => ({
+      external_code: p.external_code || '',
+      name: p.name,
+      category: p.category_id ? categoryNameById.get(p.category_id) || '' : '',
+      subcategory: p.subcategory || '',
+      service_type: p.service_type || '',
+      logo_url: p.logo_url || '',
+      website: p.website || '',
+      catalog_source: p.catalog_source || 'manual',
+      verified_at: p.verified_at || null,
+      is_active: p.is_active === 1,
+      fields_template: parseFieldsTemplate(p.fields_template_json),
+    })),
+  };
 }
 
 export async function upsertContractType(
@@ -901,6 +1254,7 @@ export async function upsertContract(
     )
     .run();
 
+  await touchProviderUsage(database, input.providerId);
   await recordHistory(database, {
     clientId: client.id,
     entityType: 'contract',
@@ -1014,9 +1368,40 @@ export async function previewJsonImport(
     const provSlug = normalizeSlug(provName);
     const matchedProv = provName
       ? taxonomy.providers.find(
-          (p) => p.slug === provSlug || p.name.toLowerCase() === provName.toLowerCase(),
+          (p) =>
+            p.slug === provSlug ||
+            p.name.toLowerCase() === provName.toLowerCase() ||
+            (p.external_code && p.external_code.toLowerCase() === provName.toLowerCase()),
         )
       : undefined;
+
+    const providerSuggestions =
+      !matchedProv && taxonomy.providers.length > 0
+        ? taxonomy.providers
+            .map((p) => {
+              let score = 0;
+              const pName = p.name.toLowerCase();
+              const rawLower = provName.toLowerCase();
+              if (matchedCat && p.category_id === matchedCat.id) score += 2;
+              if (provName) {
+                if (p.slug === provSlug || pName === rawLower) score += 10;
+                else if (pName.includes(rawLower) || rawLower.includes(pName)) score += 5;
+                else {
+                  const tokens = rawLower.split(/\s+/).filter((t) => t.length >= 3);
+                  score += tokens.filter((t) => pName.includes(t)).length * 2;
+                }
+              }
+              return { p, score };
+            })
+            .filter((entry) => entry.score > 0)
+            .sort((a, b) => b.score - a.score || b.p.usage_count - a.p.usage_count)
+            .slice(0, 5)
+            .map((entry) => ({
+              id: entry.p.id,
+              name: entry.p.name,
+              catalog_source: entry.p.catalog_source,
+            }))
+        : [];
 
     if (!matchedCat) newCategoriesSet.add(record.category);
     if (provName && !matchedProv) newProvidersMap.set(provName.toLowerCase(), record.category);
@@ -1054,6 +1439,7 @@ export async function previewJsonImport(
       matchedProviderName: matchedProv ? matchedProv.name : provName,
       willCreateProvider: !!provName && !matchedProv,
       unknownFields,
+      providerSuggestions,
       missingFields: Array.from(missingFields),
       uncertainFields,
       duplicateContractId: dupExisting?.id || null,
@@ -1151,6 +1537,7 @@ export async function commitJsonImport(
         const createdProv = await upsertProvider(database, {
           categoryId,
           name: provName,
+          catalogSource: 'custom',
           isActive: true,
         });
         if (createdProv) {

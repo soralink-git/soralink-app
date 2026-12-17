@@ -26,6 +26,7 @@ import { adminSignInPath } from '../../lib/journey-links';
 import {
   humanizeFieldKey,
   parseJsonRecord,
+  type RefCatalogImportRecord,
   type RefClient,
   type RefClientType,
   type RefContract,
@@ -71,6 +72,7 @@ export default function AdminReferences({ initialArabic = false }: { initialArab
     contractTypes: [],
     fieldDefinitions: [],
   });
+  const [catalogImports, setCatalogImports] = useState<RefCatalogImportRecord[]>([]);
   const [globalHistory, setGlobalHistory] = useState<
     Array<RefHistoryEntry & { client_name?: string }>
   >([]);
@@ -129,6 +131,7 @@ export default function AdminReferences({ initialArabic = false }: { initialArab
       setAuthorized(true);
       setClients(b.clients || []);
       if (b.taxonomy) setTaxonomy(b.taxonomy);
+      if (b.catalogImports) setCatalogImports(b.catalogImports);
     } catch (e: any) {
       setError(e.message || t('Service indisponible.', 'الخدمة ما متوفراش.'));
     } finally {
@@ -195,6 +198,7 @@ export default function AdminReferences({ initialArabic = false }: { initialArab
         setAuthorized(true);
         setClients(b.clients || []);
         if (b.taxonomy) setTaxonomy(b.taxonomy);
+        if (b.catalogImports) setCatalogImports(b.catalogImports);
       } catch (e: any) {
         if (!cancelled) setError(e.message || 'Service indisponible.');
       } finally {
@@ -387,12 +391,15 @@ export default function AdminReferences({ initialArabic = false }: { initialArab
             {tab === 'taxonomy' && (
               <ReferencesAdminTaxonomy
                 taxonomy={taxonomy}
+                catalogImports={catalogImports}
                 ar={ar}
                 busy={busy}
                 onAction={async (body) => {
                   const res = await postAction(body);
-                  await loadOverview();
-                  setNotice(t('Paramètre enregistré.', 'تم الحفظ.'));
+                  if (body.action !== 'preview_catalog_import') {
+                    await loadOverview();
+                    setNotice(t('Paramètre enregistré.', 'تم الحفظ.'));
+                  }
                   return res;
                 }}
               />
@@ -937,6 +944,7 @@ export default function AdminReferences({ initialArabic = false }: { initialArab
                 {clientTab === 'import' && (
                   <ReferencesJsonImporter
                     clientId={detail.client.id}
+                    taxonomy={taxonomy}
                     ar={ar}
                     busy={busy}
                     onAction={postAction}

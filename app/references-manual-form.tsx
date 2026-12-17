@@ -5,8 +5,10 @@ import type { TaxonomyData } from './references-admin-taxonomy';
 import {
   humanizeFieldKey,
   normalizeFieldKey,
+  parseFieldsTemplate,
   parseJsonRecord,
   type RefContract,
+  type RefProvider,
 } from './lib/references-types';
 
 type DraftField = {
@@ -46,6 +48,7 @@ export default function ReferencesManualForm({
   const [contractName, setContractName] = useState(editing?.contract_name || '');
   const [notes, setNotes] = useState(editing?.notes || '');
   const [clientEditable, setClientEditable] = useState(Boolean(editing?.client_editable));
+  const [providerQuery, setProviderQuery] = useState('');
   const [error, setError] = useState('');
 
   const [fields, setFields] = useState<DraftField[]>(() => {
@@ -68,9 +71,69 @@ export default function ReferencesManualForm({
   });
 
   const activeCategories = taxonomy.categories.filter((c) => c.is_active);
-  const activeProviders = taxonomy.providers.filter(
-    (p) => p.is_active && (!categoryId || !p.category_id || p.category_id === categoryId),
-  );
+  const provSearchLower = providerQuery.trim().toLowerCase();
+  const activeProviders = taxonomy.providers
+    .filter((p) => {
+      if (!p.is_active) return false;
+      if (categoryId && p.category_id && p.category_id !== categoryId) return false;
+      if (!provSearchLower) return true;
+      return (
+        p.name.toLowerCase().includes(provSearchLower) ||
+        (p.service_type || '').toLowerCase().includes(provSearchLower) ||
+        (p.subcategory || '').toLowerCase().includes(provSearchLower) ||
+        (p.external_code || '').toLowerCase().includes(provSearchLower)
+      );
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, ar ? 'ar' : 'fr'));
+  const favoriteProviders = taxonomy.providers.filter((p) => p.is_active && p.is_favorite === 1);
+  const recentProviders = taxonomy.providers
+    .filter((p) => p.is_active && p.last_used_at)
+    .sort((a, b) => String(b.last_used_at || '').localeCompare(String(a.last_used_at || '')))
+    .slice(0, 6);
+
+  function selectProvider(nextId: string) {
+    setProviderId(nextId);
+    setNewProviderName('');
+    if (nextId === '__none__' || !nextId) {
+      setProviderLabel('');
+      return;
+    }
+    const prov: RefProvider | undefined = taxonomy.providers.find((p) => p.id === nextId);
+    if (!prov) return;
+    if (!categoryId && prov.category_id) setCategoryId(prov.category_id);
+    if (!subcategoryLabel && prov.subcategory) setSubcategoryLabel(prov.subcategory);
+
+    if (editing) return;
+    const tpl = parseFieldsTemplate(prov.fields_template_json);
+    const provDefs = taxonomy.fieldDefinitions.filter(
+      (f) => f.is_active && f.scope_type === 'provider' && f.scope_id === nextId,
+    );
+    if (tpl.length === 0 && provDefs.length === 0) return;
+
+    const templateRows: DraftField[] = [
+      ...tpl.map((f) => ({
+        key: normalizeFieldKey(f.field_key),
+        label: (ar && f.label_ar ? f.label_ar : f.label_fr) || humanizeFieldKey(f.field_key),
+        value: '',
+      })),
+      ...provDefs.map((d) => ({
+        key: d.field_key,
+        label: ar && d.label_ar ? d.label_ar : d.label_fr,
+        value: '',
+      })),
+    ];
+
+    setFields((prev) => {
+      const filled = prev.filter((r) => r.value.trim());
+      const merged = [...filled];
+      for (const row of templateRows) {
+        if (!merged.some((m) => normalizeFieldKey(m.key || m.label) === row.key)) {
+          merged.push(row);
+        }
+      }
+      return merged.length ? merged : prev;
+    });
+  }
   const suggestedDefs = taxonomy.fieldDefinitions.filter(
     (f) =>
       f.is_active &&
@@ -117,6 +180,7 @@ export default function ReferencesManualForm({
         action: 'upsert_provider',
         name: newProviderName.trim(),
         categoryId: finalCategoryId,
+        catalogSource: 'custom',
       });
       if (createdProv?.provider?.id) {
         finalProviderId = createdProv.provider.id;
@@ -214,24 +278,55 @@ export default function ReferencesManualForm({
           />
         </label>
 
-        <label className="field">
-          {t('Fournisseur / organisme', 'المزود / المؤسسة')}
-          <select
-            value={providerId}
-            onChange={(e) => {
-              setProviderId(e.target.value);
-              setNewProviderName('');
-              if (e.target.value === '__none__') setProviderLabel('');
-            }}
-          >
+        <div className="field ref-provider-picker">
+          <span>{t('Fournisseur / organisme', 'المزود / المؤسسة')}</span>
+          <input
+            type="search"
+            value={providerQuery}
+            onChange={(e) => setProviderQuery(e.target.value)}
+            placeholder={t(
+              'Filtrer par nom, code ou type de service…',
+              'بحث بالاسم أو نوع الخدمة…',
+            )}
+          />
+          <select value={providerId} onChange={(e) => selectProvider(e.target.value)}>
             <option value="__none__">{t('Aucun fournisseur prédéfini', 'بدون مزود محدد')}</option>
             {activeProviders.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+                {p.service_type ? ` · ${p.service_type}` : ''}
+                {p.catalog_source === 'riad_m2t' ? ' [RIAD]' : ''}
               </option>
             ))}
           </select>
-        </label>
+          {(favoriteProviders.length > 0 || recentProviders.length > 0) && (
+            <div className="ref-quick-providers">
+              {favoriteProviders.slice(0, 5).map((p) => (
+                <button
+                  key={`fav-${p.id}`}
+                  type="button"
+                  className={providerId === p.id ? 'chip active' : 'chip'}
+                  onClick={() => selectProvider(p.id)}
+                >
+                  ★ {p.name}
+                </button>
+              ))}
+              {recentProviders
+                .filter((p) => !favoriteProviders.some((f) => f.id === p.id))
+                .slice(0, 4)
+                .map((p) => (
+                  <button
+                    key={`rec-${p.id}`}
+                    type="button"
+                    className={providerId === p.id ? 'chip active' : 'chip'}
+                    onClick={() => selectProvider(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
 
         <label className="field">
           {t('Ou créer un fournisseur', 'أو إضافة مزود جديد')}

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  REF_CATALOG_SOURCES,
   REF_CLIENT_TYPES,
   REF_CONTRACT_SOURCES,
   REF_FIELD_TYPES,
@@ -72,9 +73,30 @@ export const referencesJsonImportSchema = z.object({
     .max(200, 'Maximum 200 contrats par importation.'),
 });
 
+export const providerFieldTemplateSchema = z.object({
+  field_key: reqText(64),
+  label_fr: reqText(120),
+  label_ar: shortText(120).optional().default(''),
+  field_type: z.enum(REF_FIELD_TYPES).default('reference'),
+  is_required: z.boolean().optional().default(false),
+});
+
+export const catalogImportEntrySchema = z.object({
+  external_code: shortText(80).optional().default(''),
+  name: reqText(160),
+  category: shortText(120).optional().default(''),
+  subcategory: shortText(120).optional().default(''),
+  service_type: shortText(120).optional().default(''),
+  logo_url: shortText(400).optional().default(''),
+  website: shortText(300).optional().default(''),
+  is_active: z.boolean().optional().default(true),
+  verified_at: shortText(40).optional(),
+  fields_template: z.array(providerFieldTemplateSchema).max(40).optional().default([]),
+});
+
 export const adminReferencesQuerySchema = z.object({
   view: z
-    .enum(['overview', 'client', 'taxonomy', 'history', 'export'])
+    .enum(['overview', 'client', 'taxonomy', 'history', 'export', 'catalog_export'])
     .optional()
     .default('overview'),
   clientId: optId,
@@ -140,6 +162,14 @@ export const adminReferencesActionSchema = z.discriminatedUnion('action', [
     id: optId,
     categoryId: optId,
     name: reqText(160),
+    subcategory: shortText(120).optional().default(''),
+    serviceType: shortText(120).optional().default(''),
+    logoUrl: shortText(400).optional().default(''),
+    fieldsTemplate: z.array(providerFieldTemplateSchema).max(40).optional().default([]),
+    catalogSource: z.enum(REF_CATALOG_SOURCES).optional().default('manual'),
+    verifiedAt: shortText(40).optional(),
+    externalCode: shortText(80).optional().default(''),
+    isFavorite: z.boolean().optional(),
     countryCode: shortText(8).optional().default('MA'),
     website: shortText(300).optional().default(''),
     isActive: z.boolean().optional().default(true),
@@ -148,6 +178,26 @@ export const adminReferencesActionSchema = z.discriminatedUnion('action', [
     action: z.literal('toggle_provider'),
     id: reqText(128),
     isActive: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('toggle_provider_favorite'),
+    id: reqText(128),
+    isFavorite: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('preview_catalog_import'),
+    entries: z.array(catalogImportEntrySchema).min(1).max(2000),
+  }),
+  z.object({
+    action: z.literal('commit_catalog_import'),
+    source: z.enum(REF_CATALOG_SOURCES).default('riad_m2t'),
+    filename: shortText(200).optional().default('catalogue.json'),
+    fileFormat: z.enum(['xlsx', 'csv', 'json']).default('json'),
+    verifiedAt: shortText(40).optional(),
+    createUnknownCategories: z.boolean().optional().default(true),
+    updateExisting: z.boolean().optional().default(true),
+    markMissingInactive: z.boolean().optional().default(false),
+    entries: z.array(catalogImportEntrySchema).min(1).max(2000),
   }),
   z.object({
     action: z.literal('upsert_contract_type'),

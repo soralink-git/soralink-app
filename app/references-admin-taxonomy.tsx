@@ -1,15 +1,22 @@
 'use client';
-import { Plus, Save, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Edit3, Plus, Save, Search, Star, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
+  parseFieldsTemplate,
+  REF_CATALOG_SOURCES,
+  REF_CATALOG_SOURCE_LABELS,
   REF_FIELD_TYPES,
   REF_FIELD_TYPE_LABELS,
+  type ProviderFieldTemplate,
+  type RefCatalogImportRecord,
+  type RefCatalogSource,
   type RefCategory,
   type RefContractType,
   type RefFieldDefinition,
   type RefFieldType,
   type RefProvider,
 } from './lib/references-types';
+import ReferencesCatalogImporter from './references-catalog-importer';
 
 export type TaxonomyData = {
   categories: RefCategory[];
@@ -20,11 +27,13 @@ export type TaxonomyData = {
 
 export default function ReferencesAdminTaxonomy({
   taxonomy,
+  catalogImports = [],
   ar,
   busy,
   onAction,
 }: {
   taxonomy: TaxonomyData;
+  catalogImports?: RefCatalogImportRecord[];
   ar: boolean;
   busy: boolean;
   onAction: (body: Record<string, unknown>) => Promise<unknown>;
@@ -35,9 +44,24 @@ export default function ReferencesAdminTaxonomy({
   const [catNameAr, setCatNameAr] = useState('');
   const [catParentId, setCatParentId] = useState('');
 
+  const [provEditId, setProvEditId] = useState<string | null>(null);
   const [provName, setProvName] = useState('');
   const [provCatId, setProvCatId] = useState('');
+  const [provSubcat, setProvSubcat] = useState('');
+  const [provServiceType, setProvServiceType] = useState('');
   const [provWeb, setProvWeb] = useState('');
+  const [provLogo, setProvLogo] = useState('');
+  const [provCode, setProvCode] = useState('');
+  const [provSource, setProvSource] = useState<RefCatalogSource>('custom');
+  const [provVerifiedAt, setProvVerifiedAt] = useState('');
+  const [provTemplate, setProvTemplate] = useState<ProviderFieldTemplate[]>([]);
+
+  const [provSearch, setProvSearch] = useState('');
+  const [provCatFilter, setProvCatFilter] = useState('');
+  const [provServiceFilter, setProvServiceFilter] = useState('');
+  const [provViewMode, setProvViewMode] = useState<
+    'az' | 'favorites' | 'recent' | 'riad_m2t' | 'custom'
+  >('az');
 
   const [ctNameFr, setCtNameFr] = useState('');
   const [ctNameAr, setCtNameAr] = useState('');
@@ -148,98 +172,460 @@ export default function ReferencesAdminTaxonomy({
         </div>
       </section>
 
-      <section className="panel">
-        <h2>{t('Fournisseurs & organismes', 'المزودون والمؤسسات')}</h2>
+      <section className="panel ref-panel-wide">
+        <h2>
+          {t(
+            'Catalogue des fournisseurs & organismes (RIAD M2T + personnalisés)',
+            'كتالوج المزودين والمؤسسات (RIAD M2T + مخصص)',
+          )}
+        </h2>
+        <ReferencesCatalogImporter
+          providers={taxonomy.providers}
+          catalogImports={catalogImports}
+          ar={ar}
+          busy={busy}
+          onAction={onAction}
+        />
+
         <form
-          className="form-grid"
+          className="ref-provider-form"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!provName.trim()) return;
             await onAction({
               action: 'upsert_provider',
+              id: provEditId || undefined,
               name: provName,
               categoryId: provCatId || null,
+              subcategory: provSubcat,
+              serviceType: provServiceType,
+              logoUrl: provLogo,
+              externalCode: provCode,
+              catalogSource: provSource,
+              verifiedAt: provVerifiedAt || undefined,
+              fieldsTemplate: provTemplate.filter((f) => f.label_fr.trim() && f.field_key.trim()),
               website: provWeb,
             });
+            setProvEditId(null);
             setProvName('');
             setProvCatId('');
+            setProvSubcat('');
+            setProvServiceType('');
             setProvWeb('');
+            setProvLogo('');
+            setProvCode('');
+            setProvSource('custom');
+            setProvVerifiedAt('');
+            setProvTemplate([]);
           }}
         >
-          <label className="field">
-            {t('Nom du fournisseur / organisme *', 'اسم المزود أو المؤسسة *')}
-            <input
-              required
-              value={provName}
-              onChange={(e) => setProvName(e.target.value)}
-              placeholder={t(
-                'Ex: ONEE, Maroc Telecom, DGI…',
-                'مثلاً: المكتب الوطني، اتصالات المغرب…',
-              )}
-            />
-          </label>
-          <label className="field">
-            {t('Catégorie associée', 'التصنيف المرتبط')}
-            <select value={provCatId} onChange={(e) => setProvCatId(e.target.value)}>
-              <option value="">{t('Toutes / non liée', 'غير محدد')}</option>
-              {taxonomy.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name_fr}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            {t('Site web (facultatif)', 'الموقع (اختياري)')}
-            <input
-              dir="ltr"
-              value={provWeb}
-              onChange={(e) => setProvWeb(e.target.value)}
-              placeholder="https://..."
-            />
-          </label>
-          <button type="submit" className="primary small" disabled={busy}>
-            <Plus size={16} />
-            {t('Ajouter le fournisseur', 'إضافة المزود')}
-          </button>
+          <h3>
+            {provEditId
+              ? t('Modifier le fournisseur sélectionné', 'تعديل المزود المحدد')
+              : t('Ajouter un fournisseur ou organisme manuellement', 'إضافة مزود أو مؤسسة يدوياً')}
+          </h3>
+          <div className="form-grid">
+            <label className="field">
+              {t('Nom officiel du fournisseur *', 'الاسم الرسمي للمزود *')}
+              <input
+                required
+                value={provName}
+                onChange={(e) => setProvName(e.target.value)}
+                placeholder={t(
+                  'Ex: Organisme local, Fournisseur hors RIAD…',
+                  'مثلاً: مزود محلي أو خارج RIAD…',
+                )}
+              />
+            </label>
+            <label className="field">
+              {t('Catégorie associée', 'التصنيف المرتبط')}
+              <select value={provCatId} onChange={(e) => setProvCatId(e.target.value)}>
+                <option value="">{t('Toutes / non liée', 'غير محدد')}</option>
+                {taxonomy.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name_fr}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              {t('Sous-catégorie (facultatif)', 'الفئة الفرعية (اختياري)')}
+              <input
+                value={provSubcat}
+                onChange={(e) => setProvSubcat(e.target.value)}
+                placeholder={t('Ex: Fibre, Impôt local…', 'مثلاً: الألياف…')}
+              />
+            </label>
+            <label className="field">
+              {t('Type de service', 'نوع الخدمة')}
+              <input
+                value={provServiceType}
+                onChange={(e) => setProvServiceType(e.target.value)}
+                placeholder={t('Ex: Facture récurrente, Vignette…', 'مثلاً: فاتورة دورية…')}
+              />
+            </label>
+            <label className="field">
+              {t('Source du catalogue', 'مصدر الكتالوج')}
+              <select
+                value={provSource}
+                onChange={(e) => setProvSource(e.target.value as RefCatalogSource)}
+              >
+                {REF_CATALOG_SOURCES.map((src) => (
+                  <option key={src} value={src}>
+                    {t(REF_CATALOG_SOURCE_LABELS[src][0], REF_CATALOG_SOURCE_LABELS[src][1])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              {t('Code RIAD / externe (facultatif)', 'الرمز الخارجي (اختياري)')}
+              <input
+                dir="ltr"
+                value={provCode}
+                onChange={(e) => setProvCode(e.target.value)}
+                placeholder="EX-001"
+              />
+            </label>
+            <label className="field">
+              {t('Logo (URL https facultative)', 'رابط الشعار (اختياري)')}
+              <input
+                dir="ltr"
+                value={provLogo}
+                onChange={(e) => setProvLogo(e.target.value)}
+                placeholder="https://..."
+              />
+            </label>
+            <label className="field">
+              {t('Site web (facultatif)', 'الموقع (اختياري)')}
+              <input
+                dir="ltr"
+                value={provWeb}
+                onChange={(e) => setProvWeb(e.target.value)}
+                placeholder="https://..."
+              />
+            </label>
+            <label className="field">
+              {t('Dernière vérification', 'آخر تحقق')}
+              <input
+                type="date"
+                dir="ltr"
+                value={provVerifiedAt}
+                onChange={(e) => setProvVerifiedAt(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="ref-template-builder">
+            <div className="ref-panel-head">
+              <strong>
+                {t(
+                  'Modèle de champs de référence du fournisseur',
+                  'نموذج حقول المرجعية الخاص بالمزود',
+                )}
+              </strong>
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() =>
+                  setProvTemplate((prev) => [
+                    ...prev,
+                    { field_key: '', label_fr: '', field_type: 'identifier', is_required: false },
+                  ])
+                }
+              >
+                <Plus size={14} />
+                {t('Ajouter un champ modèle', 'إضافة حقل')}
+              </button>
+            </div>
+            {provTemplate.map((tpl, idx) => (
+              <div key={idx} className="ref-field-row">
+                <input
+                  value={tpl.label_fr}
+                  onChange={(e) => {
+                    const label = e.target.value;
+                    setProvTemplate((prev) =>
+                      prev.map((item, i) =>
+                        i === idx
+                          ? {
+                              ...item,
+                              label_fr: label,
+                              field_key:
+                                item.field_key ||
+                                label
+                                  .normalize('NFD')
+                                  .replace(/[\u0300-\u036f]/g, '')
+                                  .toLowerCase()
+                                  .replace(/[^a-z0-9]+/g, '_')
+                                  .replace(/^_+|_+$/g, ''),
+                            }
+                          : item,
+                      ),
+                    );
+                  }}
+                  placeholder={t('Libellé (ex: Numéro de compteur)', 'اسم الحقل')}
+                />
+                <input
+                  dir="ltr"
+                  value={tpl.field_key}
+                  onChange={(e) =>
+                    setProvTemplate((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, field_key: e.target.value } : item,
+                      ),
+                    )
+                  }
+                  placeholder="numero_compteur"
+                />
+                <select
+                  value={tpl.field_type}
+                  onChange={(e) =>
+                    setProvTemplate((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, field_type: e.target.value as RefFieldType } : item,
+                      ),
+                    )
+                  }
+                >
+                  {REF_FIELD_TYPES.map((ft) => (
+                    <option key={ft} value={ft}>
+                      {t(REF_FIELD_TYPE_LABELS[ft][0], REF_FIELD_TYPE_LABELS[ft][1])}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="secondary small"
+                  aria-label={t('Supprimer', 'حذف')}
+                  onClick={() => setProvTemplate((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="row">
+            <button type="submit" className="primary small" disabled={busy}>
+              <Plus size={16} />
+              {provEditId
+                ? t('Enregistrer les modifications', 'حفظ التعديلات')
+                : t('Ajouter le fournisseur', 'إضافة المزود')}
+            </button>
+            {provEditId && (
+              <button
+                type="button"
+                className="secondary small"
+                onClick={() => {
+                  setProvEditId(null);
+                  setProvName('');
+                  setProvCatId('');
+                  setProvSubcat('');
+                  setProvServiceType('');
+                  setProvWeb('');
+                  setProvLogo('');
+                  setProvCode('');
+                  setProvSource('custom');
+                  setProvVerifiedAt('');
+                  setProvTemplate([]);
+                }}
+              >
+                {t('Annuler l’édition', 'إلغاء التعديل')}
+              </button>
+            )}
+          </div>
         </form>
 
-        <div className="ref-tax-list">
-          {taxonomy.providers.length === 0 ? (
-            <p className="hint">
-              {t(
-                'Aucun fournisseur enregistré. Vous pouvez en créer ici ou lors d’une saisie / importation.',
-                'ما كاين حتى مزود مسجل دابا. تقدر تزيدو هنا أو أثناء الإدخال.',
+        <div className="ref-provider-toolbar">
+          <div className="ref-search-input-wrap">
+            <Search size={15} />
+            <input
+              value={provSearch}
+              onChange={(e) => setProvSearch(e.target.value)}
+              placeholder={t(
+                'Rechercher par nom, catégorie, code ou type de service…',
+                'البحث بالاسم، التصنيف أو نوع الخدمة…',
               )}
-            </p>
-          ) : (
-            taxonomy.providers.map((prov) => {
+            />
+          </div>
+          <select value={provCatFilter} onChange={(e) => setProvCatFilter(e.target.value)}>
+            <option value="">{t('Toutes les catégories', 'جميع التصنيفات')}</option>
+            {taxonomy.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name_fr}
+              </option>
+            ))}
+          </select>
+          <select value={provServiceFilter} onChange={(e) => setProvServiceFilter(e.target.value)}>
+            <option value="">{t('Tous types de service', 'كل أنواع الخدمات')}</option>
+            {Array.from(new Set(taxonomy.providers.map((p) => p.service_type).filter(Boolean))).map(
+              (svc) => (
+                <option key={svc} value={svc}>
+                  {svc}
+                </option>
+              ),
+            )}
+          </select>
+          <div className="ref-filter-chips">
+            {(
+              [
+                ['az', t('A–Z', 'أ-ي')],
+                ['favorites', t('Favoris', 'المفضلة')],
+                ['recent', t('Récents', 'الأخيرة')],
+                ['riad_m2t', 'RIAD M2T'],
+                ['custom', t('Personnalisés', 'مخصصة')],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                className={provViewMode === mode ? 'chip active' : 'chip'}
+                onClick={() => setProvViewMode(mode)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="ref-tax-list">
+          {(() => {
+            const q = provSearch.trim().toLowerCase();
+            const filtered = taxonomy.providers
+              .filter((prov) => {
+                if (provCatFilter && prov.category_id !== provCatFilter) return false;
+                if (provServiceFilter && prov.service_type !== provServiceFilter) return false;
+                if (provViewMode === 'favorites' && prov.is_favorite !== 1) return false;
+                if (provViewMode === 'recent' && !prov.last_used_at) return false;
+                if (provViewMode === 'riad_m2t' && prov.catalog_source !== 'riad_m2t') return false;
+                if (provViewMode === 'custom' && prov.catalog_source === 'riad_m2t') return false;
+                if (!q) return true;
+                const cat = taxonomy.categories.find((c) => c.id === prov.category_id);
+                return (
+                  prov.name.toLowerCase().includes(q) ||
+                  (prov.service_type || '').toLowerCase().includes(q) ||
+                  (prov.subcategory || '').toLowerCase().includes(q) ||
+                  (prov.external_code || '').toLowerCase().includes(q) ||
+                  (cat?.name_fr || '').toLowerCase().includes(q)
+                );
+              })
+              .sort((a, b) => {
+                if (provViewMode === 'recent') {
+                  return String(b.last_used_at || '').localeCompare(String(a.last_used_at || ''));
+                }
+                if (a.is_favorite !== b.is_favorite && provViewMode === 'az') {
+                  return b.is_favorite - a.is_favorite;
+                }
+                return a.name.localeCompare(b.name, ar ? 'ar' : 'fr');
+              });
+
+            if (filtered.length === 0) {
+              return (
+                <p className="hint">
+                  {taxonomy.providers.length === 0
+                    ? t(
+                        'Aucun fournisseur enregistré. Importez le catalogue officiel RIAD M2T ou ajoutez un fournisseur manuellement.',
+                        'لا يوجد أي مزود مسجل. استورد كتالوج RIAD M2T أو أضف مزوداً يدوياً.',
+                      )
+                    : t(
+                        'Aucun fournisseur ne correspond aux filtres.',
+                        'لا توجد نتائج مطابقة للبحث.',
+                      )}
+                </p>
+              );
+            }
+
+            return filtered.map((prov) => {
               const cat = taxonomy.categories.find((c) => c.id === prov.category_id);
+              const tpl = parseFieldsTemplate(prov.fields_template_json);
+              const srcLabel = REF_CATALOG_SOURCE_LABELS[prov.catalog_source] || [
+                prov.catalog_source,
+                prov.catalog_source,
+              ];
               return (
                 <div key={prov.id} className="ref-tax-row">
-                  <div>
-                    <strong>{prov.name}</strong>
-                    {cat && <span className="hint"> · {cat.name_fr}</span>}
+                  <div className="ref-provider-row-main">
+                    <span className="ref-provider-monogram" aria-hidden="true">
+                      {prov.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <div>
+                      <strong>{prov.name}</strong>
+                      <div className="ref-provider-meta">
+                        {cat && <span className="badge">{cat.name_fr}</span>}
+                        {prov.service_type && <span className="badge">{prov.service_type}</span>}
+                        <span className="badge">{t(srcLabel[0], srcLabel[1])}</span>
+                        {tpl.length > 0 && (
+                          <span className="hint">
+                            {tpl.length} {t('champ(s) modèle', 'حقول نموذجية')}
+                          </span>
+                        )}
+                        {prov.verified_at && (
+                          <span className="hint">
+                            · {t('Vérifié le', 'تاريخ التحقق')}{' '}
+                            {String(prov.verified_at).slice(0, 10)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="secondary small"
-                    disabled={busy}
-                    onClick={() =>
-                      onAction({
-                        action: 'toggle_provider',
-                        id: prov.id,
-                        isActive: !prov.is_active,
-                      })
-                    }
-                  >
-                    {prov.is_active ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
-                    {prov.is_active ? t('Actif', 'مفعّل') : t('Désactivé', 'معطّل')}
-                  </button>
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="secondary small"
+                      disabled={busy}
+                      aria-label={t('Favori', 'مفضلة')}
+                      onClick={() =>
+                        onAction({
+                          action: 'toggle_provider_favorite',
+                          id: prov.id,
+                          isFavorite: prov.is_favorite !== 1,
+                        })
+                      }
+                    >
+                      <Star size={15} fill={prov.is_favorite === 1 ? 'currentColor' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary small"
+                      disabled={busy}
+                      onClick={() => {
+                        setProvEditId(prov.id);
+                        setProvName(prov.name);
+                        setProvCatId(prov.category_id || '');
+                        setProvSubcat(prov.subcategory || '');
+                        setProvServiceType(prov.service_type || '');
+                        setProvWeb(prov.website || '');
+                        setProvLogo(prov.logo_url || '');
+                        setProvCode(prov.external_code || '');
+                        setProvSource(prov.catalog_source || 'manual');
+                        setProvVerifiedAt(
+                          prov.verified_at ? String(prov.verified_at).slice(0, 10) : '',
+                        );
+                        setProvTemplate(tpl);
+                      }}
+                    >
+                      <Edit3 size={14} />
+                      {t('Modifier', 'تعديل')}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary small"
+                      disabled={busy}
+                      onClick={() =>
+                        onAction({
+                          action: 'toggle_provider',
+                          id: prov.id,
+                          isActive: !prov.is_active,
+                        })
+                      }
+                    >
+                      {prov.is_active ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                      {prov.is_active ? t('Actif', 'مفعّل') : t('Désactivé', 'معطّل')}
+                    </button>
+                  </div>
                 </div>
               );
-            })
-          )}
+            });
+          })()}
         </div>
       </section>
 

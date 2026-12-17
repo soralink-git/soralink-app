@@ -36,6 +36,9 @@ function createDbFixture() {
     CREATE TABLE schema_migrations (name TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL);
   `);
   sqlite.exec(fs.readFileSync(path.resolve('drizzle/0021_references_module.sql'), 'utf8'));
+  sqlite.exec(
+    fs.readFileSync(path.resolve('drizzle/0022_references_provider_catalog.sql'), 'utf8'),
+  );
 
   const DB = {
     prepare(sql) {

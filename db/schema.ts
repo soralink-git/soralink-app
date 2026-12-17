@@ -298,13 +298,46 @@ export const refProviders = sqliteTable(
     categoryId: text('category_id').references(() => refCategories.id, { onDelete: 'set null' }),
     slug: text('slug').notNull().unique(),
     name: text('name').notNull(),
+    subcategory: text('subcategory').notNull().default(''),
+    serviceType: text('service_type').notNull().default(''),
+    logoUrl: text('logo_url').notNull().default(''),
+    fieldsTemplateJson: text('fields_template_json').notNull().default('[]'),
+    catalogSource: text('catalog_source').notNull().default('manual'),
+    verifiedAt: text('verified_at'),
+    isFavorite: integer('is_favorite').notNull().default(0),
+    lastUsedAt: text('last_used_at'),
+    usageCount: integer('usage_count').notNull().default(0),
+    externalCode: text('external_code').notNull().default(''),
     countryCode: text('country_code').notNull().default('MA'),
     website: text('website').notNull().default(''),
     isActive: integer('is_active').notNull().default(1),
     created: text('created').notNull(),
     updated: text('updated').notNull(),
   },
-  (t) => [index('ref_providers_category_idx').on(t.categoryId, t.name)],
+  (t) => [
+    index('ref_providers_category_idx').on(t.categoryId, t.name),
+    index('ref_providers_source_active_idx').on(t.catalogSource, t.isActive, t.name),
+    index('ref_providers_fav_idx').on(t.isFavorite, t.name),
+    index('ref_providers_recent_idx').on(t.lastUsedAt),
+    index('ref_providers_ext_code_idx').on(t.externalCode),
+  ],
+);
+
+export const refCatalogImports = sqliteTable(
+  'ref_catalog_imports',
+  {
+    id: text('id').primaryKey(),
+    source: text('source').notNull().default('riad_m2t'),
+    filename: text('filename').notNull().default(''),
+    fileFormat: text('file_format').notNull().default('json'),
+    totalRows: integer('total_rows').notNull().default(0),
+    createdCount: integer('created_count').notNull().default(0),
+    updatedCount: integer('updated_count').notNull().default(0),
+    skippedCount: integer('skipped_count').notNull().default(0),
+    actorId: text('actor_id').notNull().default(''),
+    created: text('created').notNull(),
+  },
+  (t) => [index('ref_catalog_imports_created_idx').on(t.created)],
 );
 
 export const refContractTypes = sqliteTable(
