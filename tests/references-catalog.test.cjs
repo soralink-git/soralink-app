@@ -327,3 +327,45 @@ test('4. Import catalogue sans perte d historique client lors des mises a jour n
   assert.equal(geminiPreview.items[0].willCreateProvider, true);
   assert.ok(geminiPreview.items[0].providerSuggestions.some((s) => s.id === prov.id));
 });
+
+test('5. Validation complète du répertoire Maroc (JSON et CSV générés depuis recherche web)', async () => {
+  const { DB } = createCatalogDbFixture();
+  const jsonText = fs.readFileSync(path.resolve('docs/catalogue-maroc-web.json'), 'utf8');
+  const csvText = fs.readFileSync(path.resolve('docs/catalogue-maroc-web.csv'), 'utf8');
+
+  const parsedJson = await catalogImport.parseProviderCatalogFile({
+    filename: 'catalogue-maroc-web.json',
+    text: jsonText,
+  });
+  const parsedCsv = await catalogImport.parseProviderCatalogFile({
+    filename: 'catalogue-maroc-web.csv',
+    text: csvText,
+  });
+
+  assert.equal(parsedJson.suggestedSource, 'custom');
+  assert.equal(parsedJson.entries.length, parsedCsv.entries.length);
+  assert.ok(parsedJson.entries.length >= 60);
+
+  const preview = await service.previewCatalogImport(DB, { entries: parsedJson.entries });
+  assert.equal(preview.duplicatesInFileCount, 0);
+  assert.equal(preview.newCategories.length, 0);
+
+  const report = await service.commitCatalogImport(
+    DB,
+    {
+      source: 'custom',
+      filename: 'catalogue-maroc-web.json',
+      fileFormat: 'json',
+      createUnknownCategories: true,
+      updateExisting: true,
+      markMissingInactive: false,
+      entries: parsedJson.entries,
+    },
+    adminActor,
+  );
+
+  assert.equal(report.createdCount, parsedJson.entries.length);
+  const tax = await service.getTaxonomy(DB, true);
+  assert.equal(tax.providers.length, parsedJson.entries.length);
+  assert.ok(tax.providers.every((p) => p.catalog_source === 'custom'));
+});

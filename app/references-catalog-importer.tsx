@@ -97,6 +97,7 @@ export default function ReferencesCatalogImporter({
           });
       setFilename(file.name);
       setFileFormat(parsed.fileFormat);
+      if (parsed.suggestedSource) setSource(parsed.suggestedSource);
       setEntries(parsed.entries);
       await runPreview(parsed.entries);
     } catch (err: any) {

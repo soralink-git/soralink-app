@@ -1,10 +1,12 @@
 import {
+  REF_CATALOG_SOURCES,
   REF_FIELD_TYPES,
   isSafeLogoUrl,
   normalizeFieldKey,
   parseFieldsTemplate,
   type CatalogImportEntry,
   type ProviderFieldTemplate,
+  type RefCatalogSource,
   type RefFieldType,
 } from './references-types';
 
@@ -335,7 +337,11 @@ export async function parseProviderCatalogFile(input: {
   filename: string;
   text?: string;
   buffer?: ArrayBuffer;
-}): Promise<{ fileFormat: 'xlsx' | 'csv' | 'json'; entries: CatalogImportEntry[] }> {
+}): Promise<{
+  fileFormat: 'xlsx' | 'csv' | 'json';
+  entries: CatalogImportEntry[];
+  suggestedSource?: RefCatalogSource;
+}> {
   const lower = input.filename.toLowerCase();
   if (lower.endsWith('.xlsx')) {
     if (!input.buffer) throw new Error('Contenu binaire Excel requis.');
@@ -365,6 +371,13 @@ export async function parseProviderCatalogFile(input: {
         'Structure JSON catalogue invalide : tableau ou propriété "providers" attendue.',
       );
     }
+    const rawSource =
+      parsed && typeof parsed === 'object' && typeof (parsed as any).source === 'string'
+        ? (parsed as any).source.trim()
+        : '';
+    const suggestedSource = (REF_CATALOG_SOURCES as readonly string[]).includes(rawSource)
+      ? (rawSource as RefCatalogSource)
+      : undefined;
     const entries = list
       .map((item: unknown) =>
         item && typeof item === 'object' && !Array.isArray(item)
@@ -373,7 +386,7 @@ export async function parseProviderCatalogFile(input: {
       )
       .filter((x: CatalogImportEntry | null): x is CatalogImportEntry => !!x);
     if (!entries.length) throw new Error('Aucun fournisseur valide trouvé dans ce JSON.');
-    return { fileFormat: 'json', entries };
+    return { fileFormat: 'json', entries, suggestedSource };
   }
 
   const rows = parseCsvRows(text);
