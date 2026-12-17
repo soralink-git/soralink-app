@@ -1,0 +1,433 @@
+/* Module Mes Références — fidèle à la charte SoraLink (tokens.css) */
+.ref-main {
+  display: grid;
+  gap: 20px;
+}
+
+.ref-panel-head,
+.ref-hero-top,
+.ref-contract-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ref-filter-bar {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.ref-search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 12px;
+  border: 1px solid var(--brand-input-border);
+  border-radius: var(--radius-control);
+  background: var(--brand-field);
+  min-height: 44px;
+}
+
+.ref-search-input-wrap input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 8px 0 !important;
+  width: 100%;
+  min-width: 0;
+}
+
+.ref-category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ref-contracts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+
+.ref-contract-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ref-contract-card.archived {
+  opacity: 0.72;
+}
+
+.ref-contract-card h2,
+.ref-contract-card h3 {
+  margin: 6px 0 2px;
+  font-size: 18px;
+}
+
+.ref-fields-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.ref-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  border: 1px solid var(--line);
+}
+
+.ref-field-row dt {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ref-field-row dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ref-field-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  color: var(--ink);
+}
+
+.ref-copy-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px !important;
+  flex-shrink: 0;
+}
+
+.ref-contract-notes {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.ref-qr-card {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.ref-qr-visual {
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+
+.ref-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ref-qr-admin,
+.ref-qr-revoke-box {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+}
+
+.ref-taxonomy-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.ref-tax-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.ref-tax-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--brand-soft);
+}
+
+.ref-clients-list,
+.ref-dossier-view,
+.ref-import-input-area,
+.ref-preview-box,
+.ref-preview-records,
+.ref-draft-fields-list {
+  display: grid;
+  gap: 14px;
+}
+
+.ref-client-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ref-draft-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.ref-badge-warn {
+  background: var(--brand-tint) !important;
+  color: var(--brand-strong) !important;
+  border: 1px solid var(--brand-tint-border) !important;
+}
+
+.ref-field-attention input {
+  border-color: var(--brand-vermilion) !important;
+}
+
+.ref-preview-record.excluded {
+  opacity: 0.52;
+}
+
+.ref-import-report,
+.ref-notice-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--state-success-bg) !important;
+  color: var(--state-success-text) !important;
+  border: 1px solid var(--state-success-border) !important;
+}
+
+.ref-file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .ref-draft-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ref-field-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ref-field-row dd {
+    justify-content: space-between;
+  }
+}
+
+.ref-panel-wide {
+  grid-column: 1 / -1;
+}
+
+.ref-catalog-importer,
+.ref-provider-form,
+.ref-catalog-preview {
+  display: grid;
+  gap: 12px;
+}
+
+.ref-riad-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--brand-tint-border);
+  background: var(--brand-tint);
+  display: grid;
+  gap: 4px;
+}
+
+.ref-riad-banner.is-verified {
+  background: var(--state-success-bg);
+  border-color: var(--state-success-border);
+}
+
+.ref-riad-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ref-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ref-checkboxes {
+  display: grid;
+  gap: 8px;
+}
+
+.ref-checkboxes .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.ref-catalog-preview-list {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.ref-catalog-preview-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--brand-soft);
+}
+
+.ref-catalog-history summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ref-provider-form {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ref-template-builder {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+}
+
+.ref-template-builder .ref-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.ref-provider-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ref-filter-chips,
+.ref-quick-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ref-provider-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ref-provider-monogram {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  border: 1px solid var(--brand-tint-border);
+  flex-shrink: 0;
+}
+
+.ref-provider-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.ref-provider-picker {
+  display: grid;
+  gap: 6px;
+}
+
+.msg.ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--state-success-bg);
+  color: var(--state-success-text);
+  border: 1px solid var(--state-success-border);
+}
+
+.msg.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--brand-vermilion);
+  background: var(--brand-tint);
+}
+
+@media (max-width: 720px) {
+  .ref-catalog-preview-row,
+  .ref-template-builder .ref-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

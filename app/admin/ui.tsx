@@ -322,6 +322,12 @@ export default function Admin({ initialArabic = false }: { initialArabic?: boole
                   {l}
                 </button>
               ))}
+              <a
+                className="secondary admin-tab-link"
+                href={'/admin/references?lang=' + (ar ? 'ar' : 'fr')}
+              >
+                {t('Mes Références', 'مراجعي')}
+              </a>
             </nav>
             {tab === 'clients' && (
               <>

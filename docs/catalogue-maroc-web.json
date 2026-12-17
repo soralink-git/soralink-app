@@ -1,0 +1,1646 @@
+{
+  "format": "soralink_provider_catalog",
+  "version": "1.0",
+  "source": "custom",
+  "country": "MA",
+  "verified_at": "2026-12-17",
+  "notes": "Répertoire de fournisseurs, opérateurs, administrations et établissements au Maroc compilé depuis des sources publiques vérifiées (hors export interne RIAD M2T).",
+  "providers": [
+    {
+      "name": "ONEE — Branche Eau",
+      "category": "Eau",
+      "subcategory": "Distribution nationale",
+      "service_type": "Eau potable",
+      "website": "https://www.onee.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": true
+        },
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "ONEE — Branche Électricité",
+      "category": "Électricité",
+      "subcategory": "Distribution nationale",
+      "service_type": "Électricité",
+      "website": "https://www.onee.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Casablanca-Settat",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Rabat-Salé-Kénitra",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Marrakech-Safi",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Fès-Meknès",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Tanger-Tétouan-Al Hoceïma",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM de l'Oriental",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Souss-Massa",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Béni Mellal-Khénifra",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Drâa-Tafilalet",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Guelmim-Oued Noun",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Laâyoune-Sakia El Hamra",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "SRM Dakhla-Oued Eddahab",
+      "category": "Électricité",
+      "subcategory": "Société Régionale Multiservices",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Redal (Rabat-Salé-Témara)",
+      "category": "Eau",
+      "subcategory": "Gestion déléguée",
+      "service_type": "Eau, électricité et assainissement",
+      "website": "https://www.redal.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Amendis Tanger",
+      "category": "Eau",
+      "subcategory": "Gestion déléguée",
+      "service_type": "Eau, électricité et assainissement",
+      "website": "https://www.amendis.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Amendis Tétouan",
+      "category": "Eau",
+      "subcategory": "Gestion déléguée",
+      "service_type": "Eau, électricité et assainissement",
+      "website": "https://www.amendis.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Lydec (Grand Casablanca — historique)",
+      "category": "Eau",
+      "subcategory": "Gestion déléguée historique",
+      "service_type": "Eau, électricité et assainissement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RADEEMA (Marrakech)",
+      "category": "Eau",
+      "subcategory": "Régie autonome",
+      "service_type": "Eau et électricité",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RADEEF (Fès)",
+      "category": "Eau",
+      "subcategory": "Régie autonome",
+      "service_type": "Eau et électricité",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RADEM (Meknès)",
+      "category": "Eau",
+      "subcategory": "Régie autonome",
+      "service_type": "Eau et électricité",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RADEEO (Oujda)",
+      "category": "Eau",
+      "subcategory": "Régie autonome",
+      "service_type": "Eau potable",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_compteur",
+          "label_fr": "Numéro de compteur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RADEES (Safi)",
+      "category": "Eau",
+      "subcategory": "Régie autonome",
+      "service_type": "Eau et électricité",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Maroc Telecom (IAM) — Mobile & Fixe",
+      "category": "Télécommunications",
+      "subcategory": "Opérateur télécom",
+      "service_type": "Mobile et téléphonie fixe",
+      "website": "https://www.iam.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "code_client",
+          "label_fr": "Code client",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Maroc Telecom (IAM) — Internet ADSL / Fibre",
+      "category": "Internet",
+      "subcategory": "Accès haut débit",
+      "service_type": "ADSL et Fibre optique",
+      "website": "https://www.iam.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "code_client",
+          "label_fr": "Code client",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "identifiant_acces",
+          "label_fr": "Identifiant d'accès",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Orange Maroc — Mobile & Fixe",
+      "category": "Télécommunications",
+      "subcategory": "Opérateur télécom",
+      "service_type": "Mobile et téléphonie fixe",
+      "website": "https://www.orange.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Orange Maroc — Internet Fibre / Dar Box",
+      "category": "Internet",
+      "subcategory": "Accès haut débit",
+      "service_type": "Fibre optique et 4G/5G Box",
+      "website": "https://www.orange.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "inwi — Mobile & Fixe",
+      "category": "Télécommunications",
+      "subcategory": "Opérateur télécom",
+      "service_type": "Mobile et téléphonie fixe",
+      "website": "https://www.inwi.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "code_client",
+          "label_fr": "Code client",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "inwi — Internet Fibre / i-dar",
+      "category": "Internet",
+      "subcategory": "Accès haut débit",
+      "service_type": "Fibre optique, ADSL et Box",
+      "website": "https://www.inwi.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_ligne",
+          "label_fr": "Numéro de ligne",
+          "field_type": "phone",
+          "is_required": true
+        },
+        {
+          "field_key": "code_client",
+          "label_fr": "Code client",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Canal+ Maroc / myCANAL",
+      "category": "Télévision",
+      "subcategory": "Bouquets TV & streaming",
+      "service_type": "Abonnement télévision",
+      "website": "https://www.canalplus.com",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_abonne",
+          "label_fr": "Numéro d'abonné",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_decodeur",
+          "label_fr": "Numéro de décodeur",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "beIN Sports / beIN CONNECT",
+      "category": "Télévision",
+      "subcategory": "Bouquets TV & sport",
+      "service_type": "Abonnement chaînes et streaming",
+      "website": "https://www.beinsports.com",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_carte_bein",
+          "label_fr": "Numéro de carte beIN",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Netflix",
+      "category": "Télévision",
+      "subcategory": "Streaming",
+      "service_type": "Abonnement streaming",
+      "website": "https://www.netflix.com",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "identifiant_compte",
+          "label_fr": "E-mail ou identifiant de compte",
+          "field_type": "identifier",
+          "is_required": true
+        }
+      ]
+    },
+    {
+      "name": "DGI — Direction Générale des Impôts (SIMPL)",
+      "category": "Impôts et taxes",
+      "subcategory": "Fiscalité nationale",
+      "service_type": "IS, IR, TVA, e-Timbre et avis fiscaux",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "identifiant_fiscal",
+          "label_fr": "Identifiant fiscal (IF)",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        { "field_key": "ice", "label_fr": "ICE", "field_type": "identifier", "is_required": false },
+        { "field_key": "cin", "label_fr": "CIN", "field_type": "identifier", "is_required": false },
+        {
+          "field_key": "num_declaration",
+          "label_fr": "Numéro de déclaration",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "TGR — Trésorerie Générale du Royaume",
+      "category": "Impôts et taxes",
+      "subcategory": "Recettes publiques et taxes locales",
+      "service_type": "Taxes locales, TSAV, amendes et quittances",
+      "website": "https://www.tgr.gov.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": true
+        },
+        {
+          "field_key": "num_avis",
+          "label_fr": "Numéro d'avis",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        { "field_key": "cin", "label_fr": "CIN", "field_type": "identifier", "is_required": false }
+      ]
+    },
+    {
+      "name": "Vignette Automobile (TSAV)",
+      "category": "Impôts et taxes",
+      "subcategory": "Taxe véhicule",
+      "service_type": "Taxe Spéciale Annuelle sur les Véhicules",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "immatriculation",
+          "label_fr": "Numéro d'immatriculation",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "puissance_fiscale",
+          "label_fr": "Puissance fiscale (CV)",
+          "field_type": "number",
+          "is_required": false
+        },
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence quittance",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "CNSS — Caisse Nationale de Sécurité Sociale (Damancom)",
+      "category": "Administrations publiques",
+      "subcategory": "Protection sociale",
+      "service_type": "Cotisations sociales, AMO et TNS",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_immatriculation_cnss",
+          "label_fr": "Numéro d'immatriculation CNSS",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_affiliation",
+          "label_fr": "Numéro d'affiliation employeur",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        { "field_key": "ice", "label_fr": "ICE", "field_type": "identifier", "is_required": false }
+      ]
+    },
+    {
+      "name": "CNOPS — Caisse Nationale des Organismes de Prévoyance Sociale",
+      "category": "Administrations publiques",
+      "subcategory": "Protection sociale",
+      "service_type": "AMO secteur public",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_immatriculation",
+          "label_fr": "Numéro d'immatriculation",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        { "field_key": "cin", "label_fr": "CIN", "field_type": "identifier", "is_required": false }
+      ]
+    },
+    {
+      "name": "ANCFCC — Conservation Foncière et Cadastre",
+      "category": "Administrations publiques",
+      "subcategory": "Foncier",
+      "service_type": "Titres fonciers et certificats de propriété",
+      "website": "https://www.ancfcc.gov.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_titre_foncier",
+          "label_fr": "Numéro de titre foncier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "conservation_ville",
+          "label_fr": "Conservation foncière (ville)",
+          "field_type": "text",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "OMPIC — Registre Central du Commerce & Marques",
+      "category": "Administrations publiques",
+      "subcategory": "Entreprises et propriété industrielle",
+      "service_type": "RC, ICE, marques et dépôts",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "ice", "label_fr": "ICE", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_rc",
+          "label_fr": "Numéro du Registre de Commerce",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "tribunal_commerce",
+          "label_fr": "Tribunal / Ville",
+          "field_type": "text",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "NARSA — Agence Nationale de la Sécurité Routière",
+      "category": "Services automobiles",
+      "subcategory": "Administration routière",
+      "service_type": "Permis, carte grise et rendez-vous",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "immatriculation",
+          "label_fr": "Numéro d'immatriculation",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_permis",
+          "label_fr": "Numéro de permis",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Autoroutes du Maroc (ADM) — Pass Jawaz",
+      "category": "Services automobiles",
+      "subcategory": "Péage autoroutier",
+      "service_type": "Recharge badge Jawaz",
+      "website": "https://www.adm.co.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_tag_jawaz",
+          "label_fr": "Numéro de badge Jawaz",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "immatriculation",
+          "label_fr": "Immatriculation du véhicule",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Wafa Assurance",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Auto, habitation, vie et entreprise",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        },
+        {
+          "field_key": "immatriculation",
+          "label_fr": "Immatriculation (si auto)",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "RMA — Royale Marocaine d'Assurance",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Auto, entreprise et épargne",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Sanlam Maroc",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Biens, personnes et épargne",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "AtlantaSanad Assurance",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Auto, habitation et multirisques",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "AXA Assurance Maroc",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Particuliers, professionnels et entreprises",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "MAMDA-MCMA",
+      "category": "Assurances",
+      "subcategory": "Mutuelle d'assurance",
+      "service_type": "Assurance agricole et générale",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_societaire",
+          "label_fr": "Numéro de sociétaire",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Allianz Maroc",
+      "category": "Assurances",
+      "subcategory": "Compagnie d'assurance",
+      "service_type": "Dommages et prévoyance",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_police",
+          "label_fr": "Numéro de police",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Wafasalaf",
+      "category": "Crédits et financements",
+      "subcategory": "Société de financement",
+      "service_type": "Crédit à la consommation et auto",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Eqdom",
+      "category": "Crédits et financements",
+      "subcategory": "Société de financement",
+      "service_type": "Crédit personnel",
+      "website": "https://www.eqdom.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Salafin",
+      "category": "Crédits et financements",
+      "subcategory": "Société de financement",
+      "service_type": "Prêt personnel et crédit auto",
+      "website": "https://www.salafin.com",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Sofac",
+      "category": "Crédits et financements",
+      "subcategory": "Société de financement",
+      "service_type": "Crédit auto et personnel",
+      "website": "https://www.sofac.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Attijariwafa Bank",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Banque Populaire (BCP)",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Bank of Africa (BOA)",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "website": "https://www.bankofafrica.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "CIH Bank",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "website": "https://www.cihbank.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": false
+        },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Crédit Agricole du Maroc (CAM)",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et financement",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Crédit du Maroc",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Saham Bank (ex-SGMB)",
+      "category": "Crédits et financements",
+      "subcategory": "Banque commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "CFG Bank",
+      "category": "Crédits et financements",
+      "subcategory": "Banque privée et commerciale",
+      "service_type": "Compte bancaire et crédit",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_dossier_credit",
+          "label_fr": "Numéro de dossier crédit",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Dar Al Amane",
+      "category": "Crédits et financements",
+      "subcategory": "Finance participative",
+      "service_type": "Financement Mourabaha et comptes",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        { "field_key": "rib", "label_fr": "RIB", "field_type": "identifier", "is_required": true },
+        {
+          "field_key": "num_contrat",
+          "label_fr": "Numéro de contrat",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "ONCF",
+      "category": "Établissements et services privés",
+      "subcategory": "Transport ferroviaire",
+      "service_type": "Abonnements train et cartes",
+      "website": "https://www.oncf-voyages.com",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_carte_abonnement",
+          "label_fr": "Numéro de carte d'abonnement",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "CTM",
+      "category": "Établissements et services privés",
+      "subcategory": "Transport et messagerie",
+      "service_type": "Transport autocar et colis",
+      "website": "https://www.ctm.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "reference_client",
+          "label_fr": "Référence client",
+          "field_type": "reference",
+          "is_required": true
+        },
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Cash Plus",
+      "category": "Autres services",
+      "subcategory": "Établissement de paiement",
+      "service_type": "Transfert et paiement multiservices",
+      "website": "https://www.cashplus.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_operation",
+          "label_fr": "Référence",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Wafacash",
+      "category": "Autres services",
+      "subcategory": "Établissement de paiement",
+      "service_type": "Transfert et services financiers",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_operation",
+          "label_fr": "Référence",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Tasshilat (M2T)",
+      "category": "Autres services",
+      "subcategory": "Réseau de paiement multiservices",
+      "service_type": "Paiement de proximité",
+      "website": "https://www.m2t.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "reference_paiement",
+          "label_fr": "Référence de paiement",
+          "field_type": "reference",
+          "is_required": true
+        },
+        {
+          "field_key": "num_dossier",
+          "label_fr": "Numéro de dossier",
+          "field_type": "identifier",
+          "is_required": false
+        }
+      ]
+    },
+    {
+      "name": "Chaabi Cash / Chaabi Pay (M2T)",
+      "category": "Autres services",
+      "subcategory": "Réseau de transfert et mobile money",
+      "service_type": "Transfert et portefeuille digital",
+      "website": "https://www.chaabicash.ma",
+      "verified_at": "2026-12-17",
+      "is_active": true,
+      "fields_template": [
+        {
+          "field_key": "num_compte",
+          "label_fr": "Numéro de compte",
+          "field_type": "identifier",
+          "is_required": true
+        },
+        {
+          "field_key": "reference_operation",
+          "label_fr": "Référence",
+          "field_type": "reference",
+          "is_required": false
+        }
+      ]
+    }
+  ]
+}

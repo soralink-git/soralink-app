@@ -510,6 +510,16 @@ export default function DashboardEditor({ context }: { context: DashboardContext
               <span>{t('Mon offre', 'العرض ديالي')}</span>
             </button>
             {auth && (
+              <a
+                className="secondary small full"
+                href={'/references?lang=' + (ar ? 'ar' : 'fr')}
+                style={{ marginBottom: '6px' }}
+              >
+                <FileText size={16} />
+                <span>{t('Mes Références', 'مراجعي')}</span>
+              </a>
+            )}
+            {auth && (
               <button className="sidebar-logout" onClick={logout}>
                 <LogOut size={16} />
                 <span>{t('Se déconnecter', 'خرج من الحساب')}</span>
