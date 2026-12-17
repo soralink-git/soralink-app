@@ -37,6 +37,8 @@ const reserved = new Set([
   'notifications',
   'adresse',
   'address',
+  'references',
+  'r',
 ]);
 export function normalizePublicName(value: unknown) {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';

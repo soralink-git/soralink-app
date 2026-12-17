@@ -164,6 +164,17 @@ const worker = {
     const secured = secure(response, notFound ? 404 : undefined);
     // *.pages.dev duplicates the production site: keep it out of search indexes.
     if (url.hostname.endsWith('.pages.dev')) secured.headers.set('X-Robots-Tag', 'noindex');
+    if (
+      url.pathname === '/references' ||
+      url.pathname.startsWith('/r/') ||
+      url.pathname.startsWith('/admin/references')
+    ) {
+      secured.headers.set('Cache-Control', 'no-store');
+      secured.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      if (url.pathname.startsWith('/r/')) {
+        secured.headers.set('Referrer-Policy', 'no-referrer');
+      }
+    }
     return secured;
   },
 };

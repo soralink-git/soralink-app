@@ -93,6 +93,14 @@ export default function SiteHeader({
                       : t('Ouvrir mon espace', 'حل الحساب ديالي')}
                   </a>
                 )}
+                <a href={'/references?lang=' + (ar ? 'ar' : 'fr')}>
+                  {t('Mes Références', 'مراجعي')}
+                </a>
+                {canAdmin && (
+                  <a href={'/admin/references?lang=' + (ar ? 'ar' : 'fr')}>
+                    {t('Gestion Mes Références', 'تدبير مراجعي')}
+                  </a>
+                )}
                 <button disabled={busy} onClick={logout}>
                   {t('Se déconnecter', 'خرج من الحساب')}
                 </button>
